@@ -4,6 +4,23 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] — 2026-11-27
+
+### Added
+
+- **已删除会话计数**：插件现在记录**累计删除的会话数**，并显示在对话框标题下方
+  （`已累计删除 N 个会话 · 最近 2026-11-27 19:52`）。删除结果面板同时给出
+  「本次计入 N 个，累计 M 个」。
+  - 计数文件：`<DSH_HOME>/dsh-session-manager/stats.json`（原子写入，可随时删除以清零）。
+  - 只统计**真正删成功**的会话；跳过/失败/受保护的不计入。
+  - 计数文件损坏或不可读时，列表与删除照常工作，界面会标注「计数文件不可读」。
+  - `GET /status` 与 `GET /list` 也会返回 `deletedTotal`，方便外部脚本读取。
+
+### Tests
+
+- `host-e2e` **42/42**（新增 4 项：初始为 0、成功删除累加并落盘、失败不计、损坏文件自愈）。
+- `client-check` 全绿（新增：计数器渲染与「本次计入 / 累计」结果文案）。
+
 ## [0.2.0] — 2026-11-21
 
 ### Added
@@ -150,6 +167,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.3.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.3.0
 [0.2.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.2.0
 [0.1.3]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.1.3
 [0.1.2]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.1.2

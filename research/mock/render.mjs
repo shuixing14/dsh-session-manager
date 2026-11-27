@@ -170,6 +170,7 @@ const listBody =
   `<div class="stage">${WINDOW(MODAL(
     HEAD +
       DESC('C:\\Users\\you\\.dsh\\session-delete-backup\\&lt;timestamp&gt;/') +
+      '<p class="dsm-stat" data-dsm-deleted-total="27">已累计删除 27 个会话 · 最近 2026-11-27 19:52</p>' +
       `<div class="dsm-search" style="margin-bottom:10px"><span class="dsm-search-icon" aria-hidden="true">⌕</span><input type="search" class="dsm-search-input" placeholder="按标题或路径搜索会话…" /></div>
       <div class="dsm-toolbar">
         <label class="dsm-all"><span class="dsm-check dsm-check-sm"><input type="checkbox" class="dsm-check-input" /><span class="dsm-check-mark" aria-hidden="true">✓</span></span><span class="dsm-all-text">全选</span></label>
@@ -195,7 +196,7 @@ const resultBody = `<div class="stage">${WINDOW(MODAL(
     `<div class="dsm-notice" role="status">已刷新侧边栏会话列表</div>
      <div class="dsm-results">
        <p class="dsm-results-title">删除结果</p>
-       <p class="dsm-results-summary">成功 3 项，失败 1 项。</p>
+       <p class="dsm-results-summary">成功 3 项，失败 1 项。 · 本次计入 3 个，累计 30 个</p>
        <ul class="dsm-results-list">
          <li class="dsm-result-row"><span class="dsm-result-mark ok">✓</span><span class="dsm-result-msg">session-7f3a91c2… · 已删除</span></li>
          <li class="dsm-result-row"><span class="dsm-result-mark ok">✓</span><span class="dsm-result-msg">session-9c1e5a7b… · 已删除</span></li>

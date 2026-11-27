@@ -148,9 +148,11 @@ const fakeDocument = {
 
 // ───────────────────────── 宿主 RPC 打桩 ─────────────────────────
 const calls = []
+const SESSION_STATS = { deletedTotal: 3, deletedThisRun: 1, lastDeletedAt: Date.now() - 7200000, lastBatch: 2, unreadable: false }
 const SESSIONS = {
   home: 'C:\\Users\\tester\\.dsh',
   currentSessionId: 'session-current',
+  stats: SESSION_STATS,
   sessions: [
     { id: 'session-current', title: '当前会话', inWorkspace: true, cwd: 'D:\\dsh', createdAt: Date.now() - 60000, running: true, children: ['session-child'] },
     { id: 'session-child', title: '子代理', cwd: 'D:\\dsh', createdAt: Date.now() - 120000, parentId: 'session-current', origin: 'subagent', inWorkspace: true, children: [] },
@@ -169,6 +171,8 @@ const rpc = {
         results: ids.map((id) => (id === 'session-b' ? { id, ok: false, error: '会话有进行中的工作' } : { id, ok: true })),
         backupDir: 'C:\\Users\\tester\\.dsh\\session-delete-backup\\20261108-160000',
         restartRecommended: true,
+        deletedThisBatch: ids.filter((id) => id !== 'session-b').length,
+        stats: { ...SESSION_STATS, deletedTotal: SESSION_STATS.deletedTotal + ids.filter((id) => id !== 'session-b').length },
       }
     }
     throw new Error('unknown method ' + method)
@@ -934,6 +938,8 @@ async function main() {
       results: body.sessionIds.map((id) => ({ id, ok: id !== 'session-b', error: id === 'session-b' ? '会话有进行中的工作' : undefined })),
       backupDir: 'C:\\Users\\tester\\.dsh\\session-delete-backup\\20261108-180000',
       restartRecommended: false,
+      deletedThisBatch: body.sessionIds.filter((id) => id !== 'session-b').length,
+      stats: { ...SESSION_STATS, deletedTotal: SESSION_STATS.deletedTotal + body.sessionIds.filter((id) => id !== 'session-b').length },
     })
   }
 
@@ -1146,6 +1152,33 @@ async function main() {
     ok(selectedText.includes('已选 0 项'), '(i) collapsing the scope prunes the now-hidden selection', selectedText.includes('已选 0 项') ? 'ok' : 'still selected')
     const hiddenHint = findAll(tree, (node) => String(node.props.className || '').includes('dsm-hidden-selected'))
     ok(hiddenHint.length === 0, '(i) no hidden-selection hint once nothing hidden is selected', hiddenHint.length)
+  }
+
+  // (j) 已删除会话计数：对话框显示累计值；删完后结果面板显示本次计入 + 累计。
+  {
+    sandbox.fetch = (url, init) => httpInit(url, init)
+    services.remote = undefined
+    services.dshSessionManager = undefined
+    plugin.apply(ctx)
+    const dialog = openDialogHandle()
+    await flush()
+    tree = dialog.rerender()
+    const statNode = findAll(tree, (node) => String(node.props.className || '').includes('dsm-stat'))[0]
+    ok(!!statNode, '(j) the dialog shows the deleted-session counter', statNode ? 'ok' : 'missing')
+    const statText = statNode ? JSON.stringify(statNode.children) : ''
+    ok(statText.includes('已累计删除 3 个会话'), '(j) counter renders the host total', statText)
+    ok(statNode && statNode.props['data-dsm-deleted-total'] === '3', '(j) counter carries data-dsm-deleted-total', statNode && statNode.props['data-dsm-deleted-total'])
+
+    const rowA = findAll(tree, (node) => node.type === 'li' && String(node.props.className || '').includes('dsm-row') && JSON.stringify(node).includes('session-a'))[0]
+    const rowABox = rowA ? findAll(rowA, (node) => node.type === 'input' && node.props.type === 'checkbox' && !node.props.disabled)[0] : null
+    ok(!!rowABox, '(j) a single row can be selected for the counter check', rowABox ? 'ok' : 'missing')
+    fire(rowABox, { checked: true })
+    tree = dialog.rerender()
+    fire(findAll(tree, (node) => node.type === 'button' && String(node.props.className || '').includes('dsm-btn-danger'))[0], {})
+    await settleRetry()
+    tree = dialog.rerender()
+    const resultsText = JSON.stringify(tree)
+    ok(resultsText.includes('本次计入 1 个，累计 4 个'), '(j) result summary counts this batch and the new total', resultsText.includes('本次计入 1 个，累计 4 个') ? 'ok' : 'missing')
   }
 
   // (d) 瞬时失败：先失败一次、再成功 → 重试一次后成功，不报错。

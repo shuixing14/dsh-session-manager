@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-manager",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "DeepSeek Harness 插件：真正删除聊天会话 —— 按会话 ID 搜索多选、显示最后使用时间与父子关系、默认先备份再删除，删完自动刷新会话列表。Delete DSH sessions, backup-first.",
   "keywords": [
     "dsh",

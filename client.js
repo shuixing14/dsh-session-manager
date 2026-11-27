@@ -48,6 +48,10 @@
 	const zh = {
 		'dialog.title': '删除会话',
 		'dialog.desc': '勾选要永久删除的会话。删除会移除会话日志、索引缓存与工作区记录；默认先备份到 {backupRoot}，之后可从备份里还原。',
+		'stat.total': '已累计删除 {n} 个会话',
+		'stat.last': '最近 {time}',
+		'stat.unreadable': '计数文件不可读',
+		'result.counted': '本次计入 {n} 个，累计 {total} 个',
 		'dialog.desc.nohome': '勾选要永久删除的会话。删除会移除会话日志、索引缓存与工作区记录。',
 		'search.placeholder': '按标题或路径搜索会话…',
 		'search.clear': '清除搜索',
@@ -125,6 +129,10 @@
 	const en = {
 		'dialog.title': 'Delete Sessions',
 		'dialog.desc': 'Pick the sessions to delete permanently. Deleting removes session logs, index cache, and workspace records; by default everything is backed up to {backupRoot} first and can be restored from there.',
+		'stat.total': '{n} sessions deleted so far',
+		'stat.last': 'last {time}',
+		'stat.unreadable': 'counter file unreadable',
+		'result.counted': '{n} counted this time, {total} in total',
 		'dialog.desc.nohome': 'Pick the sessions to delete permanently. Deleting removes session logs, index cache, and workspace records.',
 		'search.placeholder': 'Search sessions by title or path…',
 		'search.clear': 'Clear search',
@@ -1020,12 +1028,25 @@
 	}
 
 	/** 把各传输的原始返回整理成界面契约（多余字段原样保留）。 */
+	/** 删除计数（宿主 stats.json 的投影）；缺字段时一律回落为 0/null，界面不做猜测。 */
+	function toStats(raw) {
+		const value = raw && typeof raw === 'object' ? raw : {}
+		const count = (number) => (typeof number === 'number' && Number.isFinite(number) && number >= 0 ? Math.floor(number) : 0)
+		return {
+			deletedTotal: count(value.deletedTotal),
+			deletedThisRun: count(value.deletedThisRun),
+			lastDeletedAt: typeof value.lastDeletedAt === 'number' && Number.isFinite(value.lastDeletedAt) ? value.lastDeletedAt : null,
+			lastBatch: count(value.lastBatch),
+			unreadable: value.unreadable === true,
+		}
+	}
 	function toListing(raw) {
 		const value = raw && typeof raw === 'object' ? raw : {}
 		return {
 			sessions: Array.isArray(value.sessions) ? value.sessions : [],
 			home: typeof value.home === 'string' ? value.home : null,
 			currentSessionId: typeof value.currentSessionId === 'string' ? value.currentSessionId : null,
+			stats: toStats(value.stats),
 		}
 	}
 	function toDeletion(raw) {
@@ -1034,6 +1055,11 @@
 			results: Array.isArray(value.results) ? value.results : [],
 			backupDir: typeof value.backupDir === 'string' ? value.backupDir : null,
 			restartRecommended: value.restartRecommended === true,
+			deletedThisBatch:
+				typeof value.deletedThisBatch === 'number' && Number.isFinite(value.deletedThisBatch)
+					? Math.max(0, Math.floor(value.deletedThisBatch))
+					: 0,
+			stats: value.stats && typeof value.stats === 'object' ? toStats(value.stats) : null,
 		}
 	}
 
@@ -1273,6 +1299,8 @@
 			const [results, setResults] = React.useState(null)
 			const [errorText, setErrorText] = React.useState(null)
 			const [channel, setChannel] = React.useState('pending')
+			// 已删除会话计数（来自宿主 <DSH_HOME>/dsh-session-manager/stats.json）
+			const [stats, setStats] = React.useState(() => toStats(null))
 			/** 打开时要求预先勾选的会话（来自侧栏行「…」菜单）；列表回来后兑现。 */
 			const [preselect, setPreselect] = React.useState(null)
 			const searchRef = React.useRef(null)
@@ -1304,6 +1332,7 @@
 						setRows(nextRows)
 						setHome(listing.home)
 						setCurrentSessionId(listing.currentSessionId)
+						setStats(listing.stats)
 						setStatus('ready')
 						setChannel(outcome.path)
 						if (wanted !== null) {
@@ -1516,7 +1545,10 @@
 							missing,
 							backupDir: payload.backupDir,
 							restartRecommended: payload.restartRecommended,
+							deletedThisBatch: payload.deletedThisBatch,
+							stats: payload.stats,
 						})
+						if (payload.stats !== null) setStats(payload.stats)
 						setSelected(new Set([...missing, ...ids.filter((id) => bySession.get(id)?.ok !== true)]))
 						setPreselect(null)
 						setDeleting(false)
@@ -1601,7 +1633,12 @@
 						'section',
 						{ key: 'results', className: 'dsm-results', 'aria-live': 'polite' },
 						e('h3', { className: 'dsm-results-title' }, t('result.title')),
-						e('p', { className: 'dsm-results-summary' }, t('result.done', { ok: values.length - failed.length, fail: failedCount })),
+						e(
+							'p',
+							{ className: 'dsm-results-summary' },
+							t('result.done', { ok: values.length - failed.length, fail: failedCount }),
+							results.deletedThisBatch > 0 ? ' · ' + t('result.counted', { n: results.deletedThisBatch, total: results.stats ? results.stats.deletedTotal : stats.deletedTotal }) : '',
+						),
 						results.backupDir ? e('p', { className: 'dsm-results-backup' }, t('result.backup', { dir: normalizePath(results.backupDir) })) : null,
 						restart ? e('p', { className: 'dsm-results-hint' }, t('result.restart')) : null,
 						items.length > 0 ? e('ul', { className: 'dsm-results-list' }, items) : null,
@@ -1768,6 +1805,11 @@
 						),
 					),
 					e('p', { id: 'dsm-desc', className: 'dsm-desc' }, home ? t('dialog.desc', { backupRoot }) : t('dialog.desc.nohome')),
+					e('p', { className: 'dsm-stat', 'data-dsm-deleted-total': String(stats.deletedTotal) },
+						t('stat.total', { n: stats.deletedTotal }),
+						stats.lastDeletedAt !== null ? ' · ' + t('stat.last', { time: absoluteTime(stats.lastDeletedAt) }) : '',
+						stats.unreadable ? ' · ' + t('stat.unreadable') : '',
+					),
 					...body,
 					e(
 						'div',
@@ -2071,7 +2113,8 @@
 		'.dsm-modal{display:flex;flex-direction:column;box-sizing:border-box;width:min(680px,100% - 32px);max-height:min(82vh,780px);padding:16px 18px 14px;border:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.12));border-radius:12px;background:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-base,#fff));color:var(--dsw-alias-label-primary,#1f2328);box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:13px;line-height:1.45}',
 		'.dsm-head{display:flex;align-items:center;gap:8px;flex:none}',
 		'.dsm-title{margin:0;font-size:15px;font-weight:600;line-height:1.3}',
-		'.dsm-desc{margin:6px 0 10px;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;flex:none;word-break:break-word}',
+		'.dsm-desc{margin:6px 0 6px;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;flex:none;word-break:break-word}',
+		'.dsm-stat{margin:0 0 10px;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;flex:none;font-variant-numeric:tabular-nums}',
 		'.dsm-iconbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}',
 		'.dsm-iconbtn:hover{background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2));color:var(--dsw-alias-label-primary)}',
 		'.dsm-iconbtn:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:1px}',

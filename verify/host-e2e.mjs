@@ -264,6 +264,7 @@ process.env.DSH_HOME = HOME
 
 const mod = await import(pathToFileURL(PLUGIN).href)
 const plugin = mod.default ?? mod
+const statusInfo = mod.statusInfo
 const ctx = makeCtx({ openIds: [ID.parent], runningIds: [ID.running], currentInitiatorId: ID.parent })
 // Round 2: the plugin no longer provides a {call,list} service; it registers HTTP routes.
 // Drive them through the shared helper (same-origin loopback requests, like the browser).
@@ -860,6 +861,117 @@ await check('scrub verdicts: id absent from workspace.json -> "workspace:none"',
     assert(r.ok === true, 'delete failed: ' + JSON.stringify(r))
     assert(r.scrubbed.includes('workspace:none'), 'expected workspace:none, got ' + JSON.stringify(r.scrubbed))
     return 'ok=true, scrubbed=' + JSON.stringify(r.scrubbed)
+  } finally {
+    process.env.DSH_HOME = prev
+  }
+})
+
+/* ------------------------------------------------------------------ *
+ * 已删除会话计数（stats.json）
+ * ------------------------------------------------------------------ */
+await check('stats: a fresh home starts at 0 and exposes the counter everywhere', async () => {
+  const home = RUN + '-stats-a'
+  fs.rmSync(home, { recursive: true, force: true })
+  fs.mkdirSync(path.join(home, 'sessions', '--D-proj--', ID.keep), { recursive: true })
+  fs.writeFileSync(path.join(home, 'sessions', '--D-proj--', ID.keep, 'session.v4.jsonl.zstd'), 'abc')
+  const prev = process.env.DSH_HOME
+  process.env.DSH_HOME = home
+  try {
+    const c = makeCtx({ listImpl: async () => [{ header: header(ID.keep), sizeBytes: 3 }] })
+    const a = bootPlugin({ ctx: c, plugin })
+    const listing = await a.call('sessions.list', null)
+    assert(listing.stats && listing.stats.deletedTotal === 0, 'list stats should start at 0: ' + JSON.stringify(listing.stats))
+    assert(listing.stats.lastDeletedAt === null, 'lastDeletedAt should be null before any delete')
+    const status = statusInfo()
+    assert(status.deletedTotal === 0, 'status.deletedTotal should be 0: ' + JSON.stringify(status.deletedTotal))
+    assert(!fs.existsSync(path.join(home, 'dsh-session-manager', 'stats.json')), 'stats file must not exist before the first delete')
+    return 'total=0, no stats file yet'
+  } finally {
+    process.env.DSH_HOME = prev
+  }
+})
+
+await check('stats: a successful delete increments the counter and persists it', async () => {
+  const home = RUN + '-stats-b'
+  fs.rmSync(home, { recursive: true, force: true })
+  const ids = [ID.keep, ID.target]
+  for (const id of ids) {
+    fs.mkdirSync(path.join(home, 'sessions', '--D-proj--', id), { recursive: true })
+    fs.writeFileSync(path.join(home, 'sessions', '--D-proj--', id, 'session.v4.jsonl.zstd'), 'abc')
+  }
+  const prev = process.env.DSH_HOME
+  process.env.DSH_HOME = home
+  try {
+    const c = makeCtx({
+      listImpl: async () => ids.map((id) => ({ header: header(id), sizeBytes: 3 })),
+    })
+    const a = bootPlugin({ ctx: c, plugin })
+    const out = await a.call('deleteSessions', { sessionIds: [ID.keep], backup: true })
+    assert(out.deletedThisBatch === 1, 'deletedThisBatch should be 1: ' + JSON.stringify(out.deletedThisBatch))
+    assert(out.stats && out.stats.deletedTotal === 1, 'response stats.deletedTotal should be 1: ' + JSON.stringify(out.stats))
+    const file = path.join(home, 'dsh-session-manager', 'stats.json')
+    assert(fs.existsSync(file), 'stats.json was not written')
+    const onDisk = JSON.parse(fs.readFileSync(file, 'utf8'))
+    assert(onDisk.deletedTotal === 1, 'stats.json deletedTotal should be 1: ' + JSON.stringify(onDisk))
+    assert(Array.isArray(onDisk.lastIds) && onDisk.lastIds[0] === ID.keep, 'lastIds should record the deleted id')
+    assert(typeof onDisk.lastDeletedAt === 'number', 'lastDeletedAt should be a number')
+    // 第二次删除继续累加（-2 是同一份 home 上的第二次删除）
+    const out2 = await a.call('deleteSessions', { sessionIds: [ID.target], backup: false })
+    assert(out2.stats.deletedTotal === 2, 'second delete should reach 2: ' + JSON.stringify(out2.stats))
+    // list / status 读到的是落盘值
+    const listing = await a.call('sessions.list', null)
+    assert(listing.stats.deletedTotal === 2, 'list should read 2: ' + JSON.stringify(listing.stats))
+    assert(listing.stats.lastBatch === 1, 'lastBatch should be 1')
+    const status = statusInfo()
+    assert(status.deletedTotal === 2, 'status should read 2: ' + JSON.stringify(status.deletedTotal))
+    return 'total=2 after two batches'
+  } finally {
+    process.env.DSH_HOME = prev
+  }
+})
+
+await check('stats: failed deletes are not counted', async () => {
+  const home = RUN + '-stats-c'
+  fs.rmSync(home, { recursive: true, force: true })
+  fs.mkdirSync(path.join(home, 'sessions', '--D-proj--', ID.keep), { recursive: true })
+  fs.writeFileSync(path.join(home, 'sessions', '--D-proj--', ID.keep, 'session.v4.jsonl.zstd'), 'abc')
+  const prev = process.env.DSH_HOME
+  process.env.DSH_HOME = home
+  try {
+    const c = makeCtx({ listImpl: async () => [{ header: header(ID.keep), sizeBytes: 3 }] })
+    const a = bootPlugin({ ctx: c, plugin })
+    // 不存在的 id + 合法 id 各失败一次
+    await a.call('deleteSessions', { sessionIds: ['deadbeef-dead-4ead-8ead-deadbeefdead'], backup: false })
+    const out = await a.call('deleteSessions', { sessionIds: ['../../etc/passwd'], backup: false })
+    assert(out.stats.deletedTotal === 0, 'failed deletes must not count: ' + JSON.stringify(out.stats))
+    assert(!fs.existsSync(path.join(home, 'dsh-session-manager', 'stats.json')), 'no stats file for failed-only batches')
+    return 'total=0 after two failures'
+  } finally {
+    process.env.DSH_HOME = prev
+  }
+})
+
+await check('stats: a corrupt stats.json never breaks list or delete', async () => {
+  const home = RUN + '-stats-d'
+  fs.rmSync(home, { recursive: true, force: true })
+  fs.mkdirSync(path.join(home, 'sessions', '--D-proj--', ID.keep), { recursive: true })
+  fs.writeFileSync(path.join(home, 'sessions', '--D-proj--', ID.keep, 'session.v4.jsonl.zstd'), 'abc')
+  fs.mkdirSync(path.join(home, 'dsh-session-manager'), { recursive: true })
+  fs.writeFileSync(path.join(home, 'dsh-session-manager', 'stats.json'), '{ not json')
+  const prev = process.env.DSH_HOME
+  process.env.DSH_HOME = home
+  try {
+    const c = makeCtx({ listImpl: async () => [{ header: header(ID.keep), sizeBytes: 3 }] })
+    const a = bootPlugin({ ctx: c, plugin })
+    const listing = await a.call('sessions.list', null)
+    assert(listing.stats && listing.stats.deletedTotal === 0, 'corrupt stats should read as 0')
+    assert(listing.stats.unreadable === true, 'corrupt stats should be flagged unreadable')
+    const out = await a.call('deleteSessions', { sessionIds: [ID.keep], backup: false })
+    assert(out.results[0].ok === true, 'delete must still work')
+    assert(out.stats.deletedTotal === 1, 'counter restarts from 0 and counts this delete: ' + JSON.stringify(out.stats))
+    const healed = JSON.parse(fs.readFileSync(path.join(home, 'dsh-session-manager', 'stats.json'), 'utf8'))
+    assert(healed.deletedTotal === 1, 'stats file should be rewritten valid: ' + JSON.stringify(healed))
+    return 'unreadable flagged, delete ok, file healed'
   } finally {
     process.env.DSH_HOME = prev
   }

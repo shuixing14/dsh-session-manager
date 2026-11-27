@@ -48,6 +48,9 @@ DeepSeek Harness 目前**没有**删除会话的能力：
 - **删除前备份** —— 复制会话目录、投影缓存文档、`workspace.json` / `session_projcache.json`，并写 `manifest.json`。
 - **删完自动刷新** —— 宿主经官方 `Workspace.detachSession()` 摘除工作区引用并广播 `api-session/removed`，
   前端再 `sessions.refresh()`，侧边栏**不需要重启**就少一行。
+- **已删除会话计数** —— 对话框顶部显示 **累计已删除 N 个会话** 与最近一次删除时间；删除结果里给出
+  「本次计入 N 个，累计 M 个」。计数存在 `<DSH_HOME>/dsh-session-manager/stats.json`，
+  只统计真正删成功的会话，删掉该文件即清零。
 - **安全守卫** —— 当前会话、其子会话、运行中的会话（需显式「强制删除」）不可选；非法 id 只报单条错误。
 
 ## 🚀 部署到自己的 DSH
@@ -161,6 +164,9 @@ npm / git 源写法、每次发版的完整流程见 **[PUBLISHING.md](PUBLISHIN
 
 把 `sessions/<session-id>` 拷回 `<DSH_HOME>/sessions/<项目目录>/` 即可恢复会话本体；
 必要时把 `storages/*.bak` 覆盖回 `~/.dsh/storages/` 下对应文件。
+
+> 计数文件（`<DSH_HOME>/dsh-session-manager/stats.json`）只记录「删过多少个」，不参与恢复；
+> 想清零直接删掉它即可。
 
 ## 🔐 安全模型
 
