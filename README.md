@@ -93,6 +93,21 @@ dsh plugin --profile desktop add link:<本仓库绝对路径>
       name: dsh-session-manager
 ```
 
+### ⑤ 从 Pages 托管的 tarball 安装（大陆网络友好）
+
+Release 压缩包同时放在文档站点上，可直接作为 **pnpm 安装目标**（不需要访问 github.com）：
+
+```text
+https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.3.0.tgz
+```
+
+把它粘进「插件 → 编辑 / 添加插件」的安装框即可；等价命令行：
+
+```bash
+dsh plugin --profile desktop add \
+  https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.3.0.tgz
+```
+
 ### 校验 / 启用 / 卸载
 
 ```bash
@@ -124,8 +139,14 @@ https://shuixing14.github.io/dsh-session-manager/plugin-index.json
       - https://shuixing14.github.io/dsh-session-manager/plugin-index.json
 ```
 
-> ⚠️ **索引 URL 不是依赖，也不是 npm registry**：它只填在「索引源 / `plugin-market.indexes`」里。
-> 不要执行 `dsh plugin add https://…/plugin-index.json` —— pnpm 会把它当成 tarball 去解包，报
+> ⚠️ **两个 URL 别填错地方**：
+>
+> | URL | 填在哪 |
+> | --- | --- |
+> | `…/plugin-index.json`（索引） | 设置 → 插件市场 → **索引源**（或 `plugin-market.indexes`） |
+> | `…/dsh-session-manager-0.3.0.tgz`（安装包） | 「插件 → 编辑 / 添加插件」的**安装目标** |
+>
+> 把**索引**填进安装框，pnpm 会当成 tarball 解包：
 > `ERR_PNPM_TARBALL_EXTRACT ... Invalid checksum for TAR header`。
 
 之后在「Discover」页即可看到本插件并一键安装（Market 会按索引里的 git/npm 源安装，
@@ -222,6 +243,21 @@ GET  /dsh-session-manager/boot.js    可直接 <script> 引入的启动版本
 宿主里没有加载插件（常见于刚重启、插件行未挂载）。先确认
 `GET http://127.0.0.1:<port>/dsh-session-manager/status` 返回 200；
 若 404，重启 Harness 后再刷新页面。
+</details>
+
+<details>
+<summary><b>「插件 → 编辑」里粘贴索引 URL，提示安装失败 / <code>ERR_PNPM_TARBALL_EXTRACT</code></b></summary>
+
+那个框要的是**安装目标**（包名 / `git+https://…` / `.tgz` / 本地路径），不是索引 JSON。索引 JSON
+只填在「插件市场 → 索引源」。正确填法二选一：
+
+```text
+# ① 直接装本地或 Pages 上的 tarball
+D:\dsh\dsh-session-manager
+https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.3.0.tgz
+
+# ② 或者交给插件市场（索引源已配好后在 Discover 里点安装）
+```
 </details>
 
 <details>

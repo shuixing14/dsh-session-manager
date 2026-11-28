@@ -142,6 +142,21 @@ DSH 的「插件市场 / Discover」读取一个 **JSON 索引**（`format: 1`�
 
 本仓库已在 **Settings → Pages** 用 `main` 分支的 `/docs` 目录发布，站点首页即本插件介绍页。
 
+### 两种 URL，别填错框
+
+| URL | 用途 |
+| --- | --- |
+| `…/plugin-index.json` | **索引源**：设置 → 插件市场 → 索引源（或 `plugin-market.indexes`） |
+| `…/dsh-session-manager-<version>.tgz` | **安装目标**：「插件 → 编辑」安装框 / `dsh plugin add` / `pnpm add` |
+
+索引是 JSON，不能当包安装；安装框里要么写包名 / `git+https://…`，要么写 `.tgz` 或本地目录。
+
+本仓库把每个 Release 的 tarball 也放进 `docs/`（GitHub Pages），方便访问 github.com 不稳定的网络直接安装：
+
+```text
+https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.3.0.tgz
+```
+
 ### ⚠️ 常见误用：把索引 URL 当依赖安装
 
 索引 URL **只能**填在「索引源 / `plugin-market.indexes`」里。若执行
