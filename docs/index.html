@@ -198,6 +198,7 @@ dsh plugin --profile desktop remove dsh-session-manager</pre>
       <div class="card">
         <h3>添加方式</h3>
         <p>DSH 设置 → 插件市场（Discover）→ 添加索引源；或在 profile 的 patch 里给 <code class="inline">plugin-market</code> 行配置 <code class="inline">indexes: [&lt;上面的 URL&gt;]</code>。</p>
+        <p style="margin-top:8px;color:#b45309"><b>⚠️ 索引 URL 不是依赖</b>：不要 <code class="inline">dsh plugin add &lt;索引 URL&gt;</code>，否则 pnpm 会当成 tarball 解包失败（<code class="inline">ERR_PNPM_TARBALL_EXTRACT</code>）。</p>
       </div>
     </div>
     <p class="cmd-title" style="margin-top:18px">索引内容（节选）</p>

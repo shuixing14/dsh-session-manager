@@ -124,8 +124,13 @@ https://shuixing14.github.io/dsh-session-manager/plugin-index.json
       - https://shuixing14.github.io/dsh-session-manager/plugin-index.json
 ```
 
-之后在「Discover」页即可看到本插件并一键安装。索引的字段规则、托管方式、
-npm / git 源写法、每次发版的完整流程见 **[PUBLISHING.md](PUBLISHING.md)**。
+> ⚠️ **索引 URL 不是依赖，也不是 npm registry**：它只填在「索引源 / `plugin-market.indexes`」里。
+> 不要执行 `dsh plugin add https://…/plugin-index.json` —— pnpm 会把它当成 tarball 去解包，报
+> `ERR_PNPM_TARBALL_EXTRACT ... Invalid checksum for TAR header`。
+
+之后在「Discover」页即可看到本插件并一键安装（Market 会按索引里的 git/npm 源安装，
+不会去下载这个 JSON）。索引的字段规则、托管方式、npm / git 源写法、每次发版的完整流程见
+**[PUBLISHING.md](PUBLISHING.md)**。
 
 在线主页（GitHub Pages）：<https://shuixing14.github.io/dsh-session-manager/>
 
@@ -217,6 +222,27 @@ GET  /dsh-session-manager/boot.js    可直接 <script> 引入的启动版本
 宿主里没有加载插件（常见于刚重启、插件行未挂载）。先确认
 `GET http://127.0.0.1:<port>/dsh-session-manager/status` 返回 200；
 若 404，重启 Harness 后再刷新页面。
+</details>
+
+<details>
+<summary><b>安装时报 <code>ERR_PNPM_TARBALL_EXTRACT</code>，tarball 是 <code>plugin-index.json</code></b></summary>
+
+把**插件市场索引的 URL 当成了依赖**。索引是给 DSH 的「插件市场（Discover）」读的 JSON，
+不是 npm 包：不要 `dsh plugin --profile desktop add <索引 URL>`。
+
+修复：
+
+```bash
+# 1. 从 dependencies 里删掉那条 https://…/plugin-index.json
+# 2. 把索引填到市场索引源：DSH 设置 → 插件市场 → 索引源
+#    或 profile 的 cordis.patch.yml：
+# - id: plugin-market
+#   config:
+#     indexes:
+#       - https://shuixing14.github.io/dsh-session-manager/plugin-index.json
+# 3. 重新同步
+dsh plugin --profile desktop install
+```
 </details>
 
 <details>

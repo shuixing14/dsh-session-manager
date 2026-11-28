@@ -142,6 +142,24 @@ DSH 的「插件市场 / Discover」读取一个 **JSON 索引**（`format: 1`�
 
 本仓库已在 **Settings → Pages** 用 `main` 分支的 `/docs` 目录发布，站点首页即本插件介绍页。
 
+### ⚠️ 常见误用：把索引 URL 当依赖安装
+
+索引 URL **只能**填在「索引源 / `plugin-market.indexes`」里。若执行
+
+```bash
+dsh plugin --profile desktop add https://shuixing14.github.io/dsh-session-manager/plugin-index.json   # ❌
+```
+
+pnpm 会把它当远端 tarball 下载并解包，失败信息形如：
+
+```
+[ERR_PNPM_TARBALL_EXTRACT] Failed to add tarball from "…/plugin-index.json" to store:
+Invalid checksum for TAR header at offset 0
+```
+
+删掉 `dependencies` 里那一条，并把 URL 填进索引源即可。同理，`https://registry.npmmirror.com/`
+是 **npm registry**，也不是插件市场索引，不要填到索引源里。
+
 ### 让用户添加索引
 
 1. DSH 设置 → 插件市场（Discover）→ 添加索引源，粘贴上面的 URL；或
