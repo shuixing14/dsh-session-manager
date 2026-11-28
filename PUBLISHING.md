@@ -205,5 +205,5 @@ gh release create v<version> dsh-session-manager-<version>.tgz \
 | --- | --- |
 | 索引地址 | <https://shuixing14.github.io/dsh-session-manager/plugin-index.json> |
 | 格式 | `format: 1` |
-| 已收录 | `dsh-session-manager@0.2.0`（git 源，commit `96c2839…`） |
+| 已收录 | `dsh-session-manager@0.3.0`（git 源，commit `a7b8821…`）、`@0.2.0`（commit `96c2839…`） |
 | 校验 | 已用 DSH 自带的 `parseMarketIndex` 校验通过（图标解析、安装目标推导均正常） |

@@ -11,15 +11,24 @@
   "metadata": {
     "categories": {
       "session": {
-        "title": { "en": "Sessions", "zh": "会话" }
+        "title": {
+          "en": "Sessions",
+          "zh": "会话"
+        }
       }
     },
     "labels": {
       "session-tools": {
-        "title": { "en": "Session tools", "zh": "会话管理" }
+        "title": {
+          "en": "Session tools",
+          "zh": "会话管理"
+        }
       },
       "backup-safe": {
-        "title": { "en": "Backup-safe", "zh": "安全备份" }
+        "title": {
+          "en": "Backup-safe",
+          "zh": "安全备份"
+        }
       }
     }
   },
@@ -42,10 +51,31 @@
       },
       "metadata": {
         "category": "session",
-        "keywords": ["session", "delete", "cleanup", "backup", "session-manager"],
-        "labels": ["session-tools", "backup-safe"]
+        "keywords": [
+          "session",
+          "delete",
+          "cleanup",
+          "backup",
+          "session-manager"
+        ],
+        "labels": [
+          "session-tools",
+          "backup-safe"
+        ]
       },
       "versions": [
+        {
+          "version": "0.3.0",
+          "publishTimestamp": 1795853400,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/shuixing14/dsh-session-manager",
+            "commit": "a7b8821884e22314715cd908080f34fe8b06b594"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-rc.2"
+          }
+        },
         {
           "version": "0.2.0",
           "publishTimestamp": 1794772800,
