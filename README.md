@@ -45,8 +45,9 @@ DeepSeek Harness 目前**没有**删除会话的能力：
   按最后使用排序。
 - **父子关系一眼可辨** —— 父会话「含 N 个子会话」，子会话「↳ 子会话 · 父会话：…」，父行紧跟子行。
 - **与侧边栏一致** —— 默认只列侧边栏里的会话；「不在侧边栏（N）」开关可展开子会话 / 孤立记录。
-- **shadcn/ui 风格界面** —— 中性 zinc 配色、细边框、黑底主按钮与红色删除按钮、muted 选中态、
-  Switch 开关与数量徽标；支持暗色主题与窄屏。
+- **两套主题 · 一键切换** —— 对话框右上角的调色板按钮在 **shadcn/ui**（zinc 中性、黑底主按钮）
+  与 **Fluent 2**（Windows 11：亚克力底、`#0f6cbd` 蓝、下划线搜索框、蓝色选中行）之间切换，
+  选择持久化保存在 `localStorage`；两套都有暗色适配与窄屏适配。
 - **删除前备份** —— 复制会话目录、投影缓存文档、`workspace.json` / `session_projcache.json`，并写 `manifest.json`。
 - **删完自动刷新** —— 宿主经官方 `Workspace.detachSession()` 摘除工作区引用并广播 `api-session/removed`，
   前端再 `sessions.refresh()`，侧边栏**不需要重启**就少一行。
@@ -100,14 +101,14 @@ dsh plugin --profile desktop add link:<本仓库绝对路径>
 Release 压缩包同时放在文档站点上，可直接作为 **pnpm 安装目标**（不需要访问 github.com）：
 
 ```text
-https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.5.0.tgz
+https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.6.0.tgz
 ```
 
 把它粘进「插件 → 编辑 / 添加插件」的安装框即可；等价命令行：
 
 ```bash
 dsh plugin --profile desktop add \
-  https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.5.0.tgz
+  https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.6.0.tgz
 ```
 
 ### 校验 / 启用 / 卸载
@@ -146,7 +147,7 @@ https://shuixing14.github.io/dsh-session-manager/plugin-index.json
 > | URL | 填在哪 |
 > | --- | --- |
 > | `…/plugin-index.json`（索引） | 设置 → 插件市场 → **索引源**（或 `plugin-market.indexes`） |
-> | `…/dsh-session-manager-0.5.0.tgz`（安装包） | 「插件 → 编辑 / 添加插件」的**安装目标** |
+> | `…/dsh-session-manager-0.6.0.tgz`（安装包） | 「插件 → 编辑 / 添加插件」的**安装目标** |
 >
 > 把**索引**填进安装框，pnpm 会当成 tarball 解包：
 > `ERR_PNPM_TARBALL_EXTRACT ... Invalid checksum for TAR header`。
@@ -158,6 +159,17 @@ https://shuixing14.github.io/dsh-session-manager/plugin-index.json
 在线主页（GitHub Pages）：<https://shuixing14.github.io/dsh-session-manager/>
 
 ## 🖱 界面
+
+<table>
+  <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/shuixing14/dsh-session-manager/main/docs/screenshot-dialog.png" alt="shadcn/ui 主题" /></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/shuixing14/dsh-session-manager/main/docs/screenshot-dialog-fluent.png" alt="Fluent 2 主题" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>主题 A · shadcn/ui（默认）</sub></td>
+    <td align="center"><sub>主题 B · Fluent 2（右上角按钮切换）</sub></td>
+  </tr>
+</table>
 
 <table>
   <tr>
@@ -256,7 +268,7 @@ GET  /dsh-session-manager/boot.js    可直接 <script> 引入的启动版本
 ```text
 # ① 直接装本地或 Pages 上的 tarball
 D:\dsh\dsh-session-manager
-https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.5.0.tgz
+https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.6.0.tgz
 
 # ② 或者交给插件市场（索引源已配好后在 Discover 里点安装）
 ```

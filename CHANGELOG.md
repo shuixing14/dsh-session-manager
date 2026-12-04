@@ -4,6 +4,23 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] — 2026-12-04
+
+### Added — Fluent 2 主题 + 主题切换按钮
+
+- 新增 **Fluent 2（Windows 11）主题**：亚克力半透明底、`#0f6cbd` 强调蓝、下划线搜索框、
+  蓝色选中行（左侧 3px 强调条）、4px 控件圆角、Fluent 阴影。
+- 对话框右上角新增 **主题切换按钮**（调色板图标，悬停显示当前主题名）：
+  在 **shadcn/ui** 与 **Fluent 2** 之间切换，选择持久化到 `localStorage`
+  （键 `dsh-session-manager:theme`），下次打开沿用；默认 shadcn/ui。
+- 两套主题共用同一套 `--m-*` token 与 DOM，仅切换 token 值，不影响任何功能与测试。
+- 暗色模式下两套主题各自有对应配色。
+
+### Tests
+
+- `client-check` 新增 `(k)` 组 8 项：按钮存在、默认主题、切换、持久化、再切回。
+- `host-e2e 42/42`、`http-routes 47/47`、`titles 11/11`。
+
 ## [0.5.0] — 2026-12-04
 
 ### Changed — 界面改用 shadcn/ui 风格
@@ -210,6 +227,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.6.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.6.0
 [0.5.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.5.0
 [0.4.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.4.0
 [0.3.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.3.0

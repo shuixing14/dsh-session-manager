@@ -74,6 +74,7 @@ const BASE_CSS = `
   .dsm-result-row { padding: 2px 0; }
 `
 
+const fillTheme = (html, theme) => html.split('THEME_NAME').join(theme === 'fluent' ? 'Fluent 2' : 'shadcn/ui').split('THEME').join(theme)
 const PAGE = (title, extraCss, body) =>
   `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8" /><title>${title}</title>` +
   `<link rel="stylesheet" href="dialog.css" /><style>${BASE_CSS}${extraCss}</style></head><body>${body}</body></html>`
@@ -81,10 +82,10 @@ const PAGE = (title, extraCss, body) =>
 const WINDOW = (inner) =>
   `<div class="window"><div class="titlebar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="app">DeepSeek Harness · 插件预览</span></div><div class="body">${inner}</div></div>`
 
-const MODAL = (inner) => `<div class="dsm-modal" role="dialog" aria-modal="true" style="width:100%;max-height:none;box-shadow:none;border:0;padding:0">${inner}</div>`
+const MODAL = (inner, theme = 'shadcn') => `<div class="dsm-modal dsm-theme-${theme}" role="dialog" aria-modal="true" style="width:100%;max-height:none;box-shadow:none;border:0;padding:0">${inner}</div>`
 
 const TRASH_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/><path d="M10 11v6M14 11v6"/></svg>`
-const HEAD = `<div class="dsm-head"><span class="dsm-head-icon">${TRASH_SVG}</span><span class="dsm-head-text"><h2 class="dsm-title">删除会话</h2><p class="dsm-head-sub">删除前自动备份，一次清理多条会话</p></span><button class="dsm-iconbtn dsm-close" type="button" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
+const HEAD = `<div class="dsm-head"><span class="dsm-head-icon">${TRASH_SVG}</span><span class="dsm-head-text"><h2 class="dsm-title">删除会话</h2><p class="dsm-head-sub">删除前自动备份，一次清理多条会话</p></span><button class="dsm-iconbtn dsm-themebtn" type="button" data-dsm-theme="THEME" aria-label="切换主题（当前：THEME_NAME）"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5a6.5 6.5 0 1 0 0 13c1.5 0 1.9-1 1.4-2-.6-1.1.1-2.4 1.4-2.4h1.3c1.4 0 2.4-.9 2.4-2.2C16.5 6.1 13.6 3.5 10 3.5Z"/></svg></button><button class="dsm-iconbtn dsm-close" type="button" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
 
 const DESC = (backup) =>
   `<p class="dsm-desc">勾选要永久删除的会话。删除会移除会话日志、索引缓存与工作区记录；默认先备份到 <code>${backup}</code>，之后可从备份里还原。</p>`
@@ -169,7 +170,7 @@ const dialogRows = [
   }),
 ]
 
-const listBody =
+const listBodyFor = (theme) =>
   `<div class="stage">${WINDOW(MODAL(
     HEAD +
       DESC('C:\\Users\\you\\.dsh\\session-delete-backup\\&lt;timestamp&gt;/') +
@@ -189,10 +190,10 @@ const listBody =
         </div>
         <div class="dsm-foot-right"><span class="dsm-hint">删除后无法从列表中恢复，只能从备份目录还原。</span><button class="dsm-btn dsm-btn-ghost" type="button">取消</button><button class="dsm-btn dsm-btn-danger" type="button">删除<span class="dsm-btn-count">2</span></button></div>
       </footer>`,
-  ))}<div class="caption"><b>删除会话</b> · 搜索 + 多选 + 最后使用时间 + 父子关系 + 备份开关 <span class="kbd">⋯ → 删除会话</span></div></div>`
+    theme))}<div class="caption"><b>删除会话</b> · 搜索 + 多选 + 最后使用时间 + 父子关系 + 备份开关 <span class="kbd">⋯ → 删除会话</span></div></div>`
 
 // ---------- 3. result state ----------
-const resultBody = `<div class="stage">${WINDOW(MODAL(
+const resultBodyFor = (theme) => `<div class="stage">${WINDOW(MODAL(
   HEAD +
     DESC('C:\\Users\\you\\.dsh\\session-delete-backup\\2026-11-21T21-04-12/') +
     `<div class="dsm-notice" role="status">已刷新侧边栏会话列表</div>
@@ -212,7 +213,7 @@ const resultBody = `<div class="stage">${WINDOW(MODAL(
        <span class="dsm-foot-hint">删除后无法从列表中恢复，只能从备份目录还原。</span>
        <div class="dsm-foot-right"><button class="dsm-btn dsm-btn-ghost" type="button">取消</button><button class="dsm-btn dsm-btn-danger" type="button" disabled>删除</button></div>
      </footer>`,
-))}<div class="caption"><b>删除结果</b> · 每个 id 的成功 / 失败原因、备份目录、以及「已刷新侧边栏会话列表」提示</div></div>`
+  theme))}<div class="caption"><b>删除结果</b> · 每个 id 的成功 / 失败原因、备份目录、以及「已刷新侧边栏会话列表」提示</div></div>`
 
 // ---------- 4. row menu state ----------
 const MENU_CSS = `
@@ -283,9 +284,10 @@ const menuBody = `<div class="stage">
 // ---------- 5. write + render ----------
 const edge = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
 const pages = [
-  { file: 'dialog.html', html: PAGE('dsh-session-manager · 删除会话', '', listBody), out: 'screenshot-dialog.png', size: '1080,1140' },
-  { file: 'result.html', html: PAGE('dsh-session-manager · 删除结果', '', resultBody), out: 'screenshot-result.png', size: '1020,760' },
-  { file: 'menu.html', html: PAGE('dsh-session-manager · 会话行菜单', MENU_CSS, menuBody), out: 'screenshot-menu.png', size: '1120,720' },
+  { file: 'dialog.html', html: fillTheme(PAGE('dsh-session-manager · 删除会话', '', listBodyFor('shadcn')), 'shadcn'), out: 'screenshot-dialog.png', size: '1080,1140' },
+  { file: 'dialog-fluent.html', html: fillTheme(PAGE('dsh-session-manager · 删除会话（Fluent 2）', '', listBodyFor('fluent')), 'fluent'), out: 'screenshot-dialog-fluent.png', size: '1080,1140' },
+  { file: 'result.html', html: fillTheme(PAGE('dsh-session-manager · 删除结果', '', resultBodyFor('shadcn')), 'shadcn'), out: 'screenshot-result.png', size: '1020,760' },
+  { file: 'menu.html', html: fillTheme(PAGE('dsh-session-manager · 会话行菜单', MENU_CSS, menuBody), 'shadcn'), out: 'screenshot-menu.png', size: '1120,720' },
 ]
 
 for (const page of pages) {
