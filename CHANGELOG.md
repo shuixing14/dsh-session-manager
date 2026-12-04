@@ -4,6 +4,28 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] — 2026-12-04
+
+### Changed — 界面改用 shadcn/ui 风格
+
+按对比图选定的 **shadcn/ui（★129k，zinc + new-york 风格）** 重做整个对话框：
+
+- **配色**：纯白底、`#e4e4e7` 细边框、`#09090b` 主文字；主按钮改为 **黑色（primary）**，
+  删除按钮用 shadcn 的 **destructive 红**；不再使用品牌渐变与彩色强调。
+- **圆角/阴影**：对话框 12px、按钮/输入框 8px、列表行 6px、徽标 6px；阴影收敛为 shadcn 的
+  `shadow-lg` 级别，去掉发光与渐变描边。
+- **字排**：标题 16px / 600 / tracking-tight；行标题 13px 600；元信息 11.5px muted。
+- **列表**：外层 1px 边框容器 + 内边距 4px；行 hover /选中 使用 `#f4f4f5`（muted），
+  选中不再有强调条；复选框为黑底白勾；id 为灰底等宽小胶囊。
+- **徽标**：统一 6px 圆角灰底；运行中绿点、残留记录琥珀、受保护虚线描边。
+- **底部**：Switch 为 zinc 风格（选中黑轨道），取消为 outline 按钮，删除为红底 + 数量徽标。
+- **暗色**：整套 `--m-*` token 在 `body[data-ds-dark-theme]` 下切换为 zinc-950 底。
+- 状态图标、结果面板、空状态同步换成中性灰风格；窄屏隐藏图标与 id。
+
+### Tests
+
+- `client-check` 全绿；`host-e2e 42/42`、`http-routes 47/47`、`titles 11/11`。
+
 ## [0.4.0] — 2026-12-04
 
 ### Changed — 界面重做
@@ -188,6 +210,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.5.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.5.0
 [0.4.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.4.0
 [0.3.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.3.0
 [0.2.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.2.0

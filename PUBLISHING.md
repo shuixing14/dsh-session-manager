@@ -154,7 +154,7 @@ DSH 的「插件市场 / Discover」读取一个 **JSON 索引**（`format: 1`�
 本仓库把每个 Release 的 tarball 也放进 `docs/`（GitHub Pages），方便访问 github.com 不稳定的网络直接安装：
 
 ```text
-https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.4.0.tgz
+https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.5.0.tgz
 ```
 
 ### ⚠️ 常见误用：把索引 URL 当依赖安装
