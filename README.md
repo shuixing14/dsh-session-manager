@@ -45,6 +45,8 @@ DeepSeek Harness 目前**没有**删除会话的能力：
   按最后使用排序。
 - **父子关系一眼可辨** —— 父会话「含 N 个子会话」，子会话「↳ 子会话 · 父会话：…」，父行紧跟子行。
 - **与侧边栏一致** —— 默认只列侧边栏里的会话；「不在侧边栏（N）」开关可展开子会话 / 孤立记录。
+- **与 DSH 一致的界面** —— 渐变图标标题、状态 chip、卡片式会话行（选中高亮 + 子会话引导线）、
+  胶囊开关与带数量徽标的红色主按钮；支持暗色主题与窄屏。
 - **删除前备份** —— 复制会话目录、投影缓存文档、`workspace.json` / `session_projcache.json`，并写 `manifest.json`。
 - **删完自动刷新** —— 宿主经官方 `Workspace.detachSession()` 摘除工作区引用并广播 `api-session/removed`，
   前端再 `sessions.refresh()`，侧边栏**不需要重启**就少一行。
@@ -98,14 +100,14 @@ dsh plugin --profile desktop add link:<本仓库绝对路径>
 Release 压缩包同时放在文档站点上，可直接作为 **pnpm 安装目标**（不需要访问 github.com）：
 
 ```text
-https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.3.0.tgz
+https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.4.0.tgz
 ```
 
 把它粘进「插件 → 编辑 / 添加插件」的安装框即可；等价命令行：
 
 ```bash
 dsh plugin --profile desktop add \
-  https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.3.0.tgz
+  https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.4.0.tgz
 ```
 
 ### 校验 / 启用 / 卸载
@@ -144,7 +146,7 @@ https://shuixing14.github.io/dsh-session-manager/plugin-index.json
 > | URL | 填在哪 |
 > | --- | --- |
 > | `…/plugin-index.json`（索引） | 设置 → 插件市场 → **索引源**（或 `plugin-market.indexes`） |
-> | `…/dsh-session-manager-0.3.0.tgz`（安装包） | 「插件 → 编辑 / 添加插件」的**安装目标** |
+> | `…/dsh-session-manager-0.4.0.tgz`（安装包） | 「插件 → 编辑 / 添加插件」的**安装目标** |
 >
 > 把**索引**填进安装框，pnpm 会当成 tarball 解包：
 > `ERR_PNPM_TARBALL_EXTRACT ... Invalid checksum for TAR header`。
@@ -254,7 +256,7 @@ GET  /dsh-session-manager/boot.js    可直接 <script> 引入的启动版本
 ```text
 # ① 直接装本地或 Pages 上的 tarball
 D:\dsh\dsh-session-manager
-https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.3.0.tgz
+https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.4.0.tgz
 
 # ② 或者交给插件市场（索引源已配好后在 Discover 里点安装）
 ```

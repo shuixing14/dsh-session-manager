@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] — 2026-12-04
+
+### Changed — 界面重做
+
+对话框整体换成与 DSH 一致的新视觉：
+
+- **标题区**：渐变色图标块 + 标题 + 副标题（「删除前自动备份，一次清理多条会话」），顶部一条品牌渐变细线。
+- **统计**：累计删除数改为 **胶囊 chip**（带品牌色圆点）+「最近一次」时间 chip；不可读时用警示色 chip。
+- **搜索**：38px 圆角搜索框，聚焦时品牌色描边 + 3px 光晕。
+- **列表**：每行变成独立卡片；选中行有左侧渐变强调条 + 淡蓝底 + 描边；悬停有轻微描边；
+  子会话用 **L 形引导线** 缩进；自定义细滚动条。
+- **徽标**：运行中带绿点、父/子会话、已归档、残留记录统一胶囊样式。
+- **结果面板**：成功/失败用彩色数字，「✓ / ×」方形色块；备份目录等宽字体展示。
+- **底部**：开关变成胶囊按钮（选中时有底色），主按钮为红色渐变 + 数量徽标（`删除 2`）。
+- **空状态**：加载 / 空列表 / 无匹配都有图标占位。
+- 细节：`prefers-reduced-motion` 时关闭动效、窄屏适配、暗色主题下阴影与底色单独调整。
+
+### Tests
+
+- `client-check` 全绿（新增结构不影响既有 160+ 断言）；`host-e2e 42/42`、`http-routes 47/47`、`titles 11/11`。
+
 ## [0.3.0] — 2026-11-27
 
 ### Added
@@ -167,6 +188,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.4.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.4.0
 [0.3.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.3.0
 [0.2.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.2.0
 [0.1.3]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.1.3
