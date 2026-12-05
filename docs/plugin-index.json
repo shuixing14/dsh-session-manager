@@ -65,6 +65,18 @@
       },
       "versions": [
         {
+          "version": "0.6.1",
+          "publishTimestamp": 1796535600,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/shuixing14/dsh-session-manager",
+            "commit": "6479fcc1f8b593fc4c5b23ee69c269dacabb98bb"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-rc.2"
+          }
+        },
+        {
           "version": "0.6.0",
           "publishTimestamp": 1796476200,
           "source": {
