@@ -154,7 +154,7 @@ DSH 的「插件市场 / Discover」读取一个 **JSON 索引**（`format: 1`�
 本仓库把每个 Release 的 tarball 也放进 `docs/`（GitHub Pages），方便访问 github.com 不稳定的网络直接安装：
 
 ```text
-https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.6.1.tgz
+https://shuixing14.github.io/dsh-session-manager/dsh-session-manager-0.7.0.tgz
 ```
 
 ### ⚠️ 常见误用：把索引 URL 当依赖安装
@@ -238,5 +238,5 @@ gh release create v<version> dsh-session-manager-<version>.tgz \
 | --- | --- |
 | 索引地址 | <https://shuixing14.github.io/dsh-session-manager/plugin-index.json> |
 | 格式 | `format: 1` |
-| 已收录 | `dsh-session-manager@0.6.1` 及 0.6.0 / 0.5.0 / 0.4.0 / 0.3.0 / 0.2.0（均锁定 commit） |
+| 已收录 | `dsh-session-manager@0.7.0` 及 0.6.1 / 0.6.0 / 0.5.0 / 0.4.0 / 0.3.0 / 0.2.0（均锁定 commit） |
 | 校验 | 已用 DSH 自带的 `parseMarketIndex` 校验通过（图标解析、安装目标推导均正常） |

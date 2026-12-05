@@ -1181,41 +1181,6 @@ async function main() {
     ok(resultsText.includes('本次计入 1 个，累计 4 个'), '(j) result summary counts this batch and the new total', resultsText.includes('本次计入 1 个，累计 4 个') ? 'ok' : 'missing')
   }
 
-  // (k) 主题：默认 shadcn，按钮切换到 Fluent 2 并持久化。
-  {
-    const store = new Map()
-    sandbox.localStorage = {
-      getItem: (key) => (store.has(key) ? store.get(key) : null),
-      setItem: (key, value) => store.set(key, String(value)),
-      removeItem: (key) => store.delete(key),
-      clear: () => store.clear(),
-    }
-    sandbox.fetch = (url, init) => httpInit(url, init)
-    services.remote = undefined
-    services.dshSessionManager = undefined
-    plugin.apply(ctx)
-    const dialog = openDialogHandle()
-    await flush()
-    tree = dialog.rerender()
-    const modalOf = () => findAll(tree, (node) => String(node.props.className || '').split(' ').includes('dsm-modal'))[0]
-    const themeBtn = () => findAll(tree, (node) => String(node.props.className || '').includes('dsm-themebtn'))[0]
-    ok(!!themeBtn(), '(k) a theme toggle button is rendered', themeBtn() ? 'ok' : 'missing')
-    ok(!!modalOf() && String(modalOf().props.className).includes('dsm-theme-shadcn'), '(k) shadcn is the default theme', modalOf() && modalOf().props.className)
-    ok(themeBtn() && themeBtn().props['data-dsm-theme'] === 'shadcn', '(k) the button exposes the current theme', themeBtn() && themeBtn().props['data-dsm-theme'])
-
-    fire(themeBtn(), {})
-    tree = dialog.rerender()
-    ok(!!modalOf() && String(modalOf().props.className).includes('dsm-theme-fluent'), '(k) clicking switches to Fluent 2', modalOf() && modalOf().props.className)
-    ok(themeBtn() && themeBtn().props['data-dsm-theme'] === 'fluent', '(k) the button reports the new theme', themeBtn() && themeBtn().props['data-dsm-theme'])
-    ok(store.get('dsh-session-manager:theme') === 'fluent', '(k) the choice is persisted to localStorage', store.get('dsh-session-manager:theme'))
-
-    fire(themeBtn(), {})
-    tree = dialog.rerender()
-    ok(!!modalOf() && String(modalOf().props.className).includes('dsm-theme-shadcn'), '(k) clicking again returns to shadcn', modalOf() && modalOf().props.className)
-    ok(store.get('dsh-session-manager:theme') === 'shadcn', '(k) the return choice is persisted too', store.get('dsh-session-manager:theme'))
-    delete sandbox.localStorage
-  }
-
   // (d) 瞬时失败：先失败一次、再成功 → 重试一次后成功，不报错。
   {
     let attempts = 0

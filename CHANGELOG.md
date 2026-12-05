@@ -4,6 +4,24 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] — 2026-12-05
+
+### Changed — 回到最初的界面
+
+按你的要求，界面**恢复到动手美化之前（0.3.0 时期）的原始外观**：
+
+- 移除 shadcn/ui 与 Fluent 2 两套主题、主题切换按钮及 `localStorage` 主题记忆；
+  回到最初的中性浅色外观：品牌蓝强调、扁平列表行、普通开启/关闭开关、纯红删除按钮。
+- 对话框尺寸保持上一版的 `720px`（max-height `820px`）。
+- 宿主端（`lib/`）自 0.3.0 起未改动，本次只回退 `client.js` 的样式与相关标记；
+  计数、最后使用时间、父子标注、自动刷新等**功能全部保留**。
+- 截图换回 0.3.0 时期的版本；删除仅用于主题校验的 `research/mock/` 与 `measure-themes.mjs`。
+
+### Tests
+
+- `client-check` 全绿（移除仅针对主题切换的 `(k)` 组 8 项，其余 160+ 断言保留）；
+  `host-e2e 42/42`、`http-routes 47/47`、`titles 11/11`。
+
 ## [0.6.1] — 2026-12-05
 
 ### Fixed — 窗口尺寸
@@ -243,6 +261,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.7.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.7.0
 [0.6.1]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.6.1
 [0.6.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.6.0
 [0.5.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.5.0
