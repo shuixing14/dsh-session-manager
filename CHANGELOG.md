@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] — 2026-12-05
+
+### Fixed — 窗口尺寸
+
+- **对话框恢复为改主题之前的尺寸**：宽度回到 `720px`（max-height `820px`）。
+- **切换主题不再改变窗口大小**：两套主题此前有几处影响布局的差异，现在已统一——
+  Fluent 标题字号 15px → 16px、Fluent 搜索框边框改为四边 1px（下划线用 `inset` 阴影绘制，
+  聚焦时不再变成 2px 边框）、徽标字重统一为 500（避免换行差异）。
+- 新增离线校验脚本 `research/measure-themes.mjs`：用 headless Edge 实测两套主题的
+  `.dsm-modal` / 头部 / 列表 / 底部尺寸，要求逐项相等（当前 `720×786` 完全一致）。
+
+### Tests
+
+- `measure-themes` → `METRICS_EQUAL`（modal 720×786、head 678×42、list 678×403、foot 678×85，两主题一致）
+- `client-check` 全绿；`host-e2e 42/42`、`http-routes 47/47`、`titles 11/11`。
+
 ## [0.6.0] — 2026-12-04
 
 ### Added — Fluent 2 主题 + 主题切换按钮
@@ -227,6 +243,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.6.1]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.6.1
 [0.6.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.6.0
 [0.5.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.5.0
 [0.4.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.4.0
