@@ -72,7 +72,7 @@ plugin_manager install_bundle  target: <本仓库目录的绝对路径>
 
 ```bash
 # 从 Releases 下载 dsh-session-manager-<version>.tgz
-dsh plugin --profile desktop add ./dsh-session-manager-0.2.0.tgz
+dsh plugin --profile desktop add ./dsh-session-manager-0.8.0.tgz
 ```
 
 ### ③ 本地开发（link）
@@ -288,6 +288,7 @@ npm test        # 全部离线测试（假 DSH_HOME，不会触碰真实会话�
 | `cordis.patch.yml` | bundle patch（插入插件行） |
 | `icon.svg` · `docs/` | 图标、README 图片素材、GitHub Pages 主页（`docs/index.html`）与插件库索引（`docs/plugin-index.json`） |
 | `PUBLISHING.md` | 部署命令与发布到 DSH 插件库 / npm 的完整指南 |
+| `native/` · `bin/` · `scripts/` | Rust 核心源码、构建产物（WASI / 原生）与 `npm run build:core` |
 | `verify/` · `research/` | 离线测试与开发期调研，运行期不需要 |
 
 ## 📄 许可

@@ -4,6 +4,31 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] — 2026-12-12
+
+### Added
+
+- **Rust 原生核心**（可选）：备份与删除会话目录的破坏性操作可以交给 Rust 实现，
+  `lib/index.js` 按 `bin/<platform>-<arch>/dsh-session-manager-core[.exe]` →
+  `bin/wasm32-wasip1/dsh-session-manager-core.wasm` → 原 JS 实现 三级回退，
+  `DSM_CORE=0` 可强制关闭；核心失败自动退回 JS 并记录一条警告。
+  - WASI 版由 Node 的 `node:wasi` 在宿主进程内执行，无需系统链接器；
+    `npm run build:core` 自动挑选装了 `wasm32-wasip1` 的 toolchain。
+  - 备份布局与 JS 版本完全一致，可互相还原。
+- **运行中会话的小圆点**：会话名前面显示绿色圆点（2s 呼吸光晕，`prefers-reduced-motion` 时静止）。
+- **进入动效**：遮罩淡入（160ms）、弹窗淡入+上移 6px+轻微缩放（200ms）、会话行逐行错峰
+  （每行 30ms）、勾选弹跳；无结束动效；减少动效时全部关闭。
+
+### Fixed
+
+- 原生核心与 JS 一致：不再删除 DSH 自己管理的 `_no-cwd` 项目目录。
+
+### Tests
+
+- `host-e2e 42/42`（在 Rust 核心生效的路径下运行）、`http-routes 47/47`、`titles 11/11`、`client-check` 全绿。
+- `research/core-probe.mjs`：确认删除确实由 Rust 核心执行（`scrubbed` 含 `core:rust`），
+  以及核心缺席时回退 JS 仍能正确备份+删除。
+
 ## [0.3.0] — 2026-11-27
 
 ### Added
@@ -167,6 +192,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.8.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.8.0
 [0.3.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.3.0
 [0.2.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.2.0
 [0.1.3]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.1.3

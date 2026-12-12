@@ -48,3 +48,6 @@ research/client-modules.js
 research/all-files.txt
 research/asar/
 research/extracted/
+
+# Native core build output (bin/ is shipped in the npm package, target/ is not)
+native/target/

@@ -1,0 +1,17 @@
+[package]
+name = "dsh-session-manager-core"
+version = "0.8.0"
+edition = "2021"
+description = "Native core for the dsh-session-manager plugin: backup + delete session directories"
+license = "MIT"
+
+[[bin]]
+name = "dsh-session-manager-core"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1

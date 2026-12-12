@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-manager",
-  "version": "0.3.0",
+  "version": "0.8.0",
   "description": "DeepSeek Harness 插件：真正删除聊天会话 —— 按会话 ID 搜索多选、显示最后使用时间与父子关系、默认先备份再删除，删完自动刷新会话列表。Delete DSH sessions, backup-first.",
   "keywords": [
     "dsh",
@@ -26,7 +26,8 @@
     "cordis.patch.yml",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "bin"
   ],
   "exports": {
     ".": {
@@ -59,7 +60,8 @@
   "scripts": {
     "check": "node --check lib/index.js && node --check lib/store.js && node --check client.js",
     "test": "node research/client-check.cjs && node verify/host-e2e.mjs && node verify/http-routes.mjs && node verify/titles.mjs",
-    "pack:check": "npm pack --dry-run"
+    "pack:check": "npm pack --dry-run",
+    "build:core": "node scripts/build-core.mjs"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",

@@ -1664,6 +1664,7 @@
 			} else if (filtered.length === 0) {
 				listItems.push(e('li', { key: 'st-none', className: 'dsm-state' }, t('state.noMatch')))
 			} else {
+				let rowSeq = 0
 				for (const row of visible) {
 					const blocked = protectedIds.has(row.id)
 					const checked = selected.has(row.id)
@@ -1719,6 +1720,8 @@
 							'li',
 							{
 								key: row.id,
+								// 入场动画的轻微错峰（最多 10 行，之后不再叠加延迟）
+								style: { animationDelay: (Math.min(rowSeq++, 10) * 0.03).toFixed(2) + 's' },
 								className:
 									'dsm-row' +
 									(row.parentId ? ' dsm-row-child' : '') +
@@ -1748,6 +1751,9 @@
 									e(
 									'span',
 									{ className: 'dsm-row-titleline' },
+									row.running
+										? e('span', { className: 'dsm-run-dot', title: t('badge.running'), 'aria-label': t('badge.running') })
+										: null,
 									e(
 										'span',
 										{ className: 'dsm-row-title' + (row.title ? '' : ' dsm-row-title-empty'), title: row.title || row.id },
@@ -2154,6 +2160,25 @@
 		'.dsm-check-input:focus-visible+.dsm-check-mark{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:1px}',
 		'.dsm-list{flex:1 1 auto;min-height:140px;margin:0;padding:2px;border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.08));border-radius:10px;background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-base,#fff));overflow-y:auto;list-style:none;overscroll-behavior:contain;scrollbar-width:thin}',
 		'.dsm-row{border-radius:8px}',
+		'.dsm-run-dot{flex:none;display:inline-block;width:6px;height:6px;margin-right:1px;border-radius:50%;background:var(--dsw-alias-state-success-primary,#16a34a);box-shadow:0 0 0 2px rgba(22,163,74,.16)}',
+		'@keyframes dsm-dot-pulse{0%,100%{box-shadow:0 0 0 2px rgba(22,163,74,.16)}50%{box-shadow:0 0 0 4px rgba(22,163,74,.06)}}',
+		'.dsm-run-dot{animation:dsm-dot-pulse 2s ease-in-out infinite}',
+		'@media (prefers-reduced-motion:reduce){.dsm-run-dot{animation:none}}',
+		// 动效：弹窗与行的进入动画（克制微动效，180–220ms ease-out，无过冲）
+		'@keyframes dsm-fade-in{from{opacity:0}to{opacity:1}}',
+		'@keyframes dsm-rise{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}',
+		'@keyframes dsm-row-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}',
+		'.dsm-backdrop{animation:dsm-fade-in .16s ease-out both}',
+		'.dsm-modal{animation:dsm-rise .2s cubic-bezier(.2,.7,.3,1) both}',
+		'.dsm-row{animation:dsm-row-in .22s ease-out both}',
+		'.dsm-check-mark{transition:background-color .14s ease,border-color .14s ease}',
+		'.dsm-check-mark>svg{transition:opacity .12s ease,transform .14s cubic-bezier(.3,1.5,.5,1);transform:scale(.6)}',
+		'.dsm-check-input:checked+.dsm-check-mark>svg{transform:scale(1)}',
+		'.dsm-row{transition:background-color .15s ease}',
+		'.dsm-btn,.dsm-iconbtn,.dsm-toggle-track,.dsm-toggle-thumb{transition:background-color .15s ease,border-color .15s ease,color .15s ease}',
+		'.dsm-toggle-track{transition:background-color .16s ease}',
+		'.dsm-btn:active:not(:disabled){transform:translateY(.5px)}',
+		'@media (prefers-reduced-motion:reduce){.dsm-backdrop,.dsm-modal,.dsm-row{animation:none}.dsm-check-mark>svg,.dsm-row,.dsm-btn,.dsm-iconbtn,.dsm-toggle-track,.dsm-toggle-thumb{transition:none}}',
 		'.dsm-row+.dsm-row{border-top:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.06))}',
 		'.dsm-row:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04))}',
 		'.dsm-row-on{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4f7cff) 8%,transparent)}',
