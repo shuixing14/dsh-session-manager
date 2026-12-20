@@ -70,7 +70,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/shuixing14/dsh-session-manager",
-            "commit": "PENDING_COMMIT"
+            "commit": "0e52e337986c2942c6a58fe232917266d0e89f69"
           },
           "engines": {
             "dsh": ">=0.2.0-rc.2"
