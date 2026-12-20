@@ -10,6 +10,7 @@ const { projectKey } = mod
 const home = path.resolve(`verify/fakehome-restoreprobe-${Date.now()}`)
 const backupName = '2026-12-12T22-55-35'
 const id = 'session-11111111-2222-4333-8444-555555555555'
+const id2 = 'session-22222222-3333-4444-8555-666666666666'
 const cwd = 'D:\\proj'
 const proj = projectKey(cwd)
 const backupDir = path.join(home, 'session-delete-backup', backupName)
@@ -18,9 +19,15 @@ fs.mkdirSync(path.join(backupDir, 'sessions', id), { recursive: true })
 fs.writeFileSync(path.join(backupDir, 'sessions', id, 'session.v4.jsonl.zstd'), 'abc')
 fs.mkdirSync(path.join(backupDir, 'storages', 'session_projcache'), { recursive: true })
 fs.writeFileSync(path.join(backupDir, 'storages', 'session_projcache', `${id}.json`), '{"rec":1}')
+fs.mkdirSync(path.join(backupDir, 'sessions', id2), { recursive: true })
+fs.writeFileSync(path.join(backupDir, 'sessions', id2, 'session.v4.jsonl.zstd'), 'abc')
+fs.writeFileSync(path.join(backupDir, 'storages', 'session_projcache', `${id2}.json`), JSON.stringify({ version: 7, record: { rows: { title: { ver: 1, seq: 3, val: '来自投影缓存的标题' } } } }))
 fs.writeFileSync(path.join(backupDir, 'manifest.json'), JSON.stringify({
   deletedAt: '2026-12-12T22:55:35.000Z', home,
-  sessions: [{ id, ok: true, scrubbed: [], cwd, dir: path.join(home, 'sessions', proj, id) }],
+  sessions: [
+    { id, ok: true, scrubbed: [], title: '恢复测试会话', cwd, dir: path.join(home, 'sessions', proj, id) },
+    { id: id2, ok: true, scrubbed: [], cwd, dir: path.join(home, 'sessions', proj, id2) },
+  ],
 }))
 fs.writeFileSync(path.join(backupDir, 'storages', 'workspace.json.bak'), JSON.stringify({
   unit: 'workspace', global: { archivedSessionIds: [], pinnedSessionIds: [] },
@@ -52,7 +59,11 @@ const call = async (method, route, body) => {
 }
 
 const listed = await call('GET', '/backups')
-console.log('backups:', JSON.stringify(listed.json).slice(0, 240))
+console.log('backups:', JSON.stringify(listed.json).slice(0, 300))
+const listedSessions = listed.json.backups?.[0]?.sessions ?? []
+const titleOk = listedSessions.find((x) => x.id === id)?.title === '恢复测试会话'
+const cacheTitleOk = listedSessions.find((x) => x.id === id2)?.title === '来自投影缓存的标题'
+console.log({ titleFromManifest: titleOk, titleFromProjcache: cacheTitleOk })
 const restore = await call('POST', '/restore', { items: [{ backup: backupName, id }] })
 console.log('restore:', JSON.stringify(restore.json))
 
@@ -68,7 +79,7 @@ console.log('second restore (should refuse):', JSON.stringify(again.json.results
 const bad = await call('POST', '/restore', { items: [{ backup: '../x', id }] })
 console.log('bad backup (should fail):', JSON.stringify(bad.json.results))
 
-const ok = listed.json.backups?.length === 1 && listed.json.backups[0].sessions?.[0]?.restorable === true &&
+const ok = listed.json.backups?.length === 1 && titleOk && cacheTitleOk && listed.json.backups[0].sessions?.[0]?.restorable === true &&
   restore.json.results?.[0]?.ok === true && restoredLog && restoredCache && inWorkspace &&
   again.json.results?.[0]?.ok === false && bad.json.results?.[0]?.ok === false
 console.log({ restoredLog, restoredCache, inWorkspace, refusedOverwrite: again.json.results?.[0]?.ok === false, rejectedTraversal: bad.json.results?.[0]?.ok === false })

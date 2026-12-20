@@ -72,7 +72,7 @@ plugin_manager install_bundle  target: <本仓库目录的绝对路径>
 
 ```bash
 # 从 Releases 下载 dsh-session-manager-<version>.tgz
-dsh plugin --profile desktop add ./dsh-session-manager-0.9.0.tgz
+dsh plugin --profile desktop add ./dsh-session-manager-0.9.1.tgz
 ```
 
 ### ③ 本地开发（link）

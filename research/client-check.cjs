@@ -1324,7 +1324,7 @@ async function main() {
             name: '2026-12-12T22-55-35',
             deletedAt: '2026-12-12T22:55:35.000Z',
             sizeBytes: 2048,
-            sessions: [{ id: 'session-a', cwd: 'D:\\dsh\\alpha', restorable: true }],
+            sessions: [{ id: 'session-a', title: '恢复测试会话', cwd: 'D:\\dsh\\alpha', restorable: true }],
           }],
         })
       }
@@ -1353,6 +1353,7 @@ async function main() {
     const backupText = JSON.stringify(tree)
     ok(backupText.includes('dsm-backup'), '(l) backups are listed', backupText.includes('dsm-backup') ? 'ok' : 'missing')
     ok(backupText.includes('session-a'), '(l) a backup session row is shown', backupText.includes('session-a') ? 'ok' : 'missing')
+    ok(backupText.includes('恢复测试会话'), '(l) the backup row shows the session title', backupText.includes('恢复测试会话') ? 'ok' : 'missing')
 
     const pick = findAll(tree, (node) => node.type === 'input' && String(node.props['aria-label'] || '').includes('恢复'))[0]
     ok(!!pick, '(l) a backup session can be picked', pick ? 'ok' : 'missing')

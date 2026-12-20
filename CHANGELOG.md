@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] — 2026-12-20
+
+### Fixed — 恢复列表显示会话名
+
+- 「从备份恢复」列表每行现在以 **会话名称** 为主（未命名会话显示「（未命名会话）」占位），
+  后面跟等宽 id 与原目录。
+- 标题来源：新备份的 `manifest.json`（删除时记录 `title`）→ 备份的投影缓存快照
+  `storages/session_projcache/<id>.json` 的 `rows.title` / `rows.titleSnapshot` → 旧式整份缓存 `.bak`。
+  **旧备份（没有 title 字段）也能显示出名称**，比如本机已有的 14:52:03 备份显示为 `Acknowledged`。
+
+### Tests
+
+- `restore-probe` 新增：manifest 标题、投影缓存标题两种来源均能列出。
+- `client-check` (l) 新增一条：备份行显示会话标题。
+- `host-e2e 42/42` · `http-routes 47/47` · `titles 11/11` · `core-probe` 通过。
+
 ## [0.9.0] — 2026-12-20
 
 ### Added — 从备份恢复
@@ -213,6 +229,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.9.1]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.1
 [0.9.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.0
 [0.8.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.8.0
 [0.3.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.3.0
