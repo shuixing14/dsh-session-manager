@@ -1313,6 +1313,60 @@ async function main() {
     sandbox.fetch = savedFetch
   }
 
+  // (l) 从备份恢复：入口按钮 → 备份列表 → 勾选 → POST /restore → 结果显示
+  {
+    let restorePosts = []
+    const restoreFetch = (url, init) => {
+      if (init.method === 'GET' && url.endsWith('/dsh-session-manager/backups')) {
+        return httpOk({
+          root: 'C:\\Users\\tester\\.dsh\\session-delete-backup',
+          backups: [{
+            name: '2026-12-12T22-55-35',
+            deletedAt: '2026-12-12T22:55:35.000Z',
+            sizeBytes: 2048,
+            sessions: [{ id: 'session-a', cwd: 'D:\\dsh\\alpha', restorable: true }],
+          }],
+        })
+      }
+      if (init.method === 'POST' && url.endsWith('/dsh-session-manager/restore')) {
+        const body = JSON.parse(init.body)
+        restorePosts.push(body)
+        return httpOk({
+          results: body.items.map((item) => ({ id: item.id, ok: true, cwd: 'D:\\dsh\\alpha', restored: ['session-dir'] })),
+          restored: body.items.length,
+          failed: 0,
+        })
+      }
+      return httpInit(url, init)
+    }
+    sandbox.fetch = restoreFetch
+    plugin.apply(ctx)
+    const dialog = openDialogHandle()
+    await flush()
+    tree = dialog.rerender()
+
+    const entry = findAll(tree, (node) => node.type === 'button' && String(node.props.className || '').includes('dsm-btn-restore-entry'))[0]
+    ok(!!entry, '(l) the main dialog offers a restore-from-backup entry', entry ? 'ok' : 'missing')
+    fire(entry, {})
+    await flush()
+    tree = dialog.rerender()
+    const backupText = JSON.stringify(tree)
+    ok(backupText.includes('dsm-backup'), '(l) backups are listed', backupText.includes('dsm-backup') ? 'ok' : 'missing')
+    ok(backupText.includes('session-a'), '(l) a backup session row is shown', backupText.includes('session-a') ? 'ok' : 'missing')
+
+    const pick = findAll(tree, (node) => node.type === 'input' && String(node.props['aria-label'] || '').includes('恢复'))[0]
+    ok(!!pick, '(l) a backup session can be picked', pick ? 'ok' : 'missing')
+    fire(pick, { checked: true })
+    tree = dialog.rerender()
+    const action = findAll(tree, (node) => node.type === 'button' && String(node.props.className || '').includes('dsm-btn-restore') && !String(node.props.className || '').includes('entry'))[0]
+    ok(!!action && action.props.disabled !== true, '(l) the restore action becomes enabled after picking', action ? String(action.props.disabled) : 'missing')
+    fire(action, {})
+    await flush()
+    tree = dialog.rerender()
+    ok(restorePosts.length === 1 && restorePosts[0].items[0].backup === '2026-12-12T22-55-35' && restorePosts[0].items[0].id === 'session-a', '(l) POST /restore sends the picked backup item', JSON.stringify(restorePosts))
+    ok(JSON.stringify(tree).includes('恢复结果'), '(l) the restore result panel is shown after restoring', JSON.stringify(tree).includes('恢复结果') ? 'ok' : 'missing')
+  }
+
   console.log('')
   console.log('RESULT:', failures === 0 ? 'OK' : failures + ' failure(s)')
   process.exit(failures === 0 ? 0 : 1)

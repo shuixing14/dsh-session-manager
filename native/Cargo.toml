@@ -1,6 +1,6 @@
 [package]
 name = "dsh-session-manager-core"
-version = "0.8.0"
+version = "0.9.0"
 edition = "2021"
 description = "Native core for the dsh-session-manager plugin: backup + delete session directories"
 license = "MIT"

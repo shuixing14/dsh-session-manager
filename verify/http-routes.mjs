@@ -183,9 +183,9 @@ function id(x) {
 }
 
 /* ================= 0. route registration ================= */
-await check('0. apply() registers the seven exact routes', async () => {
-  assert(boot.routes.length === 7, `expected 7 routes, got ${boot.routes.length}: ${boot.routes.map((r) => r.path).join(', ')}`)
-  for (const p of ['/dsh-session-manager/status', '/dsh-session-manager/token', '/dsh-session-manager/list', '/dsh-session-manager/resolve', '/dsh-session-manager/delete', '/dsh-session-manager/client.js', '/dsh-session-manager/boot.js']) {
+await check('0. apply() registers the nine exact routes', async () => {
+  assert(boot.routes.length === 9, `expected 9 routes, got ${boot.routes.length}: ${boot.routes.map((r) => r.path).join(', ')}`)
+  for (const p of ['/dsh-session-manager/status', '/dsh-session-manager/token', '/dsh-session-manager/list', '/dsh-session-manager/resolve', '/dsh-session-manager/delete', '/dsh-session-manager/backups', '/dsh-session-manager/restore', '/dsh-session-manager/client.js', '/dsh-session-manager/boot.js']) {
     assert(boot.routes.find((r) => r.path === p), `route ${p} was not registered`)
   }
   assert(boot.routes.every((r) => r.kind === 'exact' && typeof r.handler === 'function'), 'a route is not kind:"exact" with a handler')
@@ -468,7 +468,7 @@ await check('NEW GET /status -> 200 {ok,version,home,pid,endpoints}', async () =
   assert(typeof body.version === 'string' && body.version.length > 0, 'version missing: ' + body.version)
   assert(body.home === RUN, 'home mismatch: ' + body.home)
   assert(typeof body.pid === 'number' && body.pid > 0, 'pid missing')
-  assert(Array.isArray(body.endpoints) && body.endpoints.length === 7, 'endpoints list wrong: ' + JSON.stringify(body.endpoints))
+  assert(Array.isArray(body.endpoints) && body.endpoints.length === 9, 'endpoints list wrong: ' + JSON.stringify(body.endpoints))
   assert(res.headers['Cache-Control'] === 'no-store', 'no-store missing')
   return `200 ok:true version=${body.version} pid=${body.pid} endpoints=${body.endpoints.length}`
 })
@@ -707,17 +707,20 @@ await check('NEW static assets are fenced: cross-site 403, POST 405, OPTIONS 204
   return '403 cross-site / 405 POST / 204 OPTIONS(mirrored) on both asset routes'
 })
 
-await check('NEW /status advertises all seven endpoints including the assets', async () => {
+await check('NEW /status advertises every endpoint including the assets', async () => {
   const res = makeRes()
   await routeOf(boot.routes, STATUS_PATH).handler(
     makeReq({ method: 'GET', headers: { host: '127.0.0.1:5471', 'sec-fetch-site': 'same-origin' } }),
     res,
   )
   const body = JSON.parse(String(res.body))
-  assert(body.endpoints.length === 7, 'expected 7 endpoints, got ' + body.endpoints.length)
+  // 7 = status/token/list/resolve/delete/client.js/boot.js; + backups/restore since 0.9.0
+  assert(body.endpoints.length === 9, 'expected 9 endpoints, got ' + body.endpoints.length)
   assert(body.endpoints.some((e) => e.includes('/client.js')), 'client.js missing from endpoints')
   assert(body.endpoints.some((e) => e.includes('/boot.js')), 'boot.js missing from endpoints')
   assert(body.endpoints.some((e) => e.includes('/token')), '/token missing from endpoints')
+  assert(body.endpoints.some((e) => e.includes('/backups')), '/backups missing from endpoints')
+  assert(body.endpoints.some((e) => e.includes('/restore')), '/restore missing from endpoints')
   return body.endpoints.join(' | ')
 })
 

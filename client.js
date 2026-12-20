@@ -46,6 +46,23 @@
 
 	// ── 词典（中文是键集来源；英文逐条对齐）─────────────────────────────
 	const zh = {
+
+		'restore.open': '⟲ 从备份恢复',
+		'restore.title': '从备份恢复',
+		'restore.hint': '选择 session-delete-backup 里的备份；恢复会写回会话日志、投影缓存与原来的工作区归属。已存在的会话不会被覆盖。',
+		'restore.loading': '正在读取备份…',
+		'restore.empty': '还没有可恢复的备份（<DSH_HOME>/session-delete-backup 是空的）。',
+		'restore.backupMeta': '{n} 条 · {size}',
+		'restore.pick': '恢复 {id}',
+		'restore.missing': '目录缺失',
+		'restore.footHint': '恢复后会话会回到原来的工作区；若工作区已不存在，会在「未分组」里出现。',
+		'restore.back': '返回',
+		'restore.action': '恢复 {n} 项',
+		'restore.working': '正在恢复…',
+		'restore.result.title': '恢复结果',
+		'restore.result.summary': '成功 {ok} 项，失败 {fail} 项',
+		'restore.result.ok': '已恢复{cwd}',
+		'restore.result.fail': '恢复失败',
 		'dialog.title': '删除会话',
 		'dialog.desc': '勾选要永久删除的会话。删除会移除会话日志、索引缓存与工作区记录；默认先备份到 {backupRoot}，之后可从备份里还原。',
 		'stat.total': '已累计删除 {n} 个会话',
@@ -127,6 +144,23 @@
 		'state.channel': '通道：{name}',
 	}
 	const en = {
+
+		'restore.open': '⟲ Restore from backup',
+		'restore.title': 'Restore from backup',
+		'restore.hint': 'Pick sessions from session-delete-backup; restoring writes back the log, projection cache and original workspace membership. Existing sessions are never overwritten.',
+		'restore.loading': 'Reading backups…',
+		'restore.empty': 'No restorable backups yet (<DSH_HOME>/session-delete-backup is empty).',
+		'restore.backupMeta': '{n} sessions · {size}',
+		'restore.pick': 'Restore {id}',
+		'restore.missing': 'missing files',
+		'restore.footHint': 'Restored sessions return to their original workspace; if that workspace is gone they appear under Ungrouped.',
+		'restore.back': 'Back',
+		'restore.action': 'Restore {n}',
+		'restore.working': 'Restoring…',
+		'restore.result.title': 'Restore result',
+		'restore.result.summary': '{ok} restored, {fail} failed',
+		'restore.result.ok': 'restored{cwd}',
+		'restore.result.fail': 'restore failed',
 		'dialog.title': 'Delete Sessions',
 		'dialog.desc': 'Pick the sessions to delete permanently. Deleting removes session logs, index cache, and workspace records; by default everything is backed up to {backupRoot} first and can be restored from there.',
 		'stat.total': '{n} sessions deleted so far',
@@ -779,6 +813,10 @@
 		if (typeof globalThis.fetch === 'function') {
 			out.push({
 				path: 'http',
+				// 通用请求入口（备份列表 / 恢复），与 list/delete 走完全相同的栅栏与重试
+				request(method, route, body) {
+					return requestAnyRoute(method, route, body)
+				},
 				listSessions() {
 					return requestAnyRoute('GET', BRIDGE_ROUTES.list, null)
 				},
@@ -1301,6 +1339,14 @@
 			const [channel, setChannel] = React.useState('pending')
 			// 已删除会话计数（来自宿主 <DSH_HOME>/dsh-session-manager/stats.json）
 			const [stats, setStats] = React.useState(() => toStats(null))
+
+			// 从备份恢复：备份列表、已选条目（key = 备份名|会话id）、进行中/结果/错误
+			const [restoreOpen, setRestoreOpen] = React.useState(false)
+			const [backups, setBackups] = React.useState(null)
+			const [backupError, setBackupError] = React.useState(null)
+			const [restorePicked, setRestorePicked] = React.useState(() => new Set())
+			const [restoring, setRestoring] = React.useState(false)
+			const [restoreResults, setRestoreResults] = React.useState(null)
 			/** 打开时要求预先勾选的会话（来自侧栏行「…」菜单）；列表回来后兑现。 */
 			const [preselect, setPreselect] = React.useState(null)
 			const searchRef = React.useRef(null)
@@ -1361,6 +1407,9 @@
 			const requestShow = React.useCallback((sessionId) => {
 				const wanted = typeof sessionId === 'string' && sessionId !== '' ? sessionId : null
 				setResults(null)
+				setRestoreOpen(false)
+				setRestoreResults(null)
+				setRestorePicked(new Set())
 				setPreselect(wanted)
 				setSelected(new Set())
 				setQuery('')
@@ -1381,11 +1430,90 @@
 					})
 			}, [load, preselect])
 
+			// requestAnyRoute 在客户端是 transportCandidates 的内部函数 —— 经当前传输通道暴露的
+			// request() 调它，既复用同一套栅栏/重试，也不依赖内部作用域。
+			const bridgeRequest = (method, route, body) => {
+				let seat = null
+				try {
+					seat = transportCandidates(hostCtx(), t)[0]
+				} catch {}
+				if (!seat || typeof seat.request !== 'function') {
+					const error = new Error(t('transport.none'))
+					error.code = 'no-host'
+					return Promise.reject(error)
+				}
+				return seat.request(method, route, body)
+			}
+
+			const openRestore = React.useCallback(() => {
+				setRestoreOpen(true)
+				setBackups(null)
+				setBackupError(null)
+				setRestoreResults(null)
+				setRestorePicked(new Set())
+				setResults(null)
+				setErrorText(null)
+				setNotice(null)
+				bridgeRequest('GET', '/dsh-session-manager/backups', null)
+					.then((payload) => {
+						setBackups(payload && Array.isArray(payload.backups) ? payload.backups : [])
+					})
+					.catch((error) => {
+						setBackups([])
+						setBackupError(describeError(error, t))
+					})
+			}, [t])
+
+			const closeRestore = React.useCallback(() => {
+				setRestoreOpen(false)
+				setRestorePicked(new Set())
+				setRestoreResults(null)
+				setBackupError(null)
+			}, [])
+
+			const toggleRestore = (key) => {
+				setRestorePicked((previous) => {
+					const next = new Set(previous)
+					if (next.has(key)) next.delete(key)
+					else next.add(key)
+					return next
+				})
+			}
+
+			const submitRestore = React.useCallback(() => {
+				const items = [...restorePicked].map((key) => {
+					const at = key.indexOf('|')
+					return { backup: key.slice(0, at), id: key.slice(at + 1) }
+				})
+				if (items.length === 0) return
+				setRestoring(true)
+				setRestoreResults(null)
+				setBackupError(null)
+				bridgeRequest('POST', '/dsh-session-manager/restore', { items })
+					.then((payload) => {
+						setRestoring(false)
+						setRestoreResults(payload && Array.isArray(payload.results) ? payload : { results: [], restored: 0, failed: 0 })
+						setRestorePicked(new Set())
+						load()
+						try {
+							refreshAppSessionList(hostCtx())
+						} catch {}
+					})
+					.catch((error) => {
+						setRestoring(false)
+						setBackupError(describeError(error, t))
+					})
+			}, [restorePicked, load, t])
+
 			const close = React.useCallback(() => {
 				setOpen(false)
 				setResults(null)
 				setErrorText(null)
 				setDeleting(false)
+				setRestoreOpen(false)
+				setRestorePicked(new Set())
+				setRestoreResults(null)
+				setBackupError(null)
 			}, [])
 
 			React.useEffect(() => {
@@ -1785,6 +1913,118 @@
 
 			const backupRoot = home ? normalizePath(home) + '/session-delete-backup/<timestamp>/' : '<DSH home>/session-delete-backup/<timestamp>/'
 
+			// ── 从备份恢复：面板内容 ──────────────────────────────────────
+			const restoreKeyOf = (backupName, id) => backupName + '|' + id
+			const restoreBody = []
+			if (restoreOpen) {
+				restoreBody.push(e('p', { className: 'dsm-restore-hint' }, t('restore.hint')))
+				if (backupError !== null) restoreBody.push(e('div', { className: 'dsm-alert', role: 'alert' }, backupError))
+				if (restoreResults !== null) {
+					const rows = restoreResults.results ?? []
+					const okCount = rows.filter((row) => row.ok).length
+					const failCount = rows.length - okCount
+					restoreBody.push(
+						e(
+							'div',
+							{ className: 'dsm-results', 'aria-live': 'polite' },
+							e('h3', { className: 'dsm-results-title' }, t('restore.result.title')),
+							e('p', { className: 'dsm-results-summary' }, t('restore.result.summary', { ok: okCount, fail: failCount })),
+							rows.length > 0
+								? e(
+										'ul',
+										{ className: 'dsm-results-list' },
+										rows.map((row) =>
+											e(
+												'li',
+												{ key: 'r-' + row.id, className: 'dsm-result-row' },
+												e('span', { className: 'dsm-result-mark', 'aria-hidden': 'true' }, row.ok ? '✓' : '×'),
+												e('code', { className: 'dsm-code' }, String(row.id).slice(0, 24)),
+												e('span', { className: 'dsm-result-msg' }, row.ok ? t('restore.result.ok', { cwd: row.cwd ?? '' }) : row.error || t('restore.result.fail')),
+											),
+										),
+									)
+								: null,
+						),
+					)
+				}
+				if (backups === null) {
+					restoreBody.push(
+						e('ul', { className: 'dsm-list' }, e('li', { className: 'dsm-state' }, t('restore.loading'))),
+					)
+				} else if (backups.length === 0) {
+					restoreBody.push(
+						e('ul', { className: 'dsm-list' }, e('li', { className: 'dsm-state' }, t('restore.empty'))),
+					)
+				} else {
+					const rows = []
+					for (const backup of backups) {
+						const backupName = typeof backup.name === 'string' ? backup.name : ''
+						const sessions = Array.isArray(backup.sessions) ? backup.sessions : []
+						const time = backup.deletedAt ? absoluteTime(Date.parse(backup.deletedAt)) : ''
+						rows.push(
+							e(
+								'div',
+								{ key: 'b-' + backupName, className: 'dsm-backup' },
+								e(
+									'div',
+									{ className: 'dsm-backup-head' },
+									e('span', { className: 'dsm-backup-time' }, time || backupName),
+									e('span', { className: 'dsm-backup-meta' }, t('restore.backupMeta', { n: sessions.length, size: formatBytes(backup.sizeBytes || 0) || '' })),
+								),
+								sessions.map((session) => {
+									const key = restoreKeyOf(backupName, session.id)
+									const picked = restorePicked.has(key)
+									const usable = session.restorable !== false
+									return e(
+										'label',
+										{ key, className: 'dsm-backup-row' + (usable ? '' : ' dsm-backup-row-off') },
+										e(
+											'span',
+											{ className: 'dsm-check dsm-check-sm' },
+											e('input', {
+												type: 'checkbox',
+												className: 'dsm-check-input',
+												checked: picked,
+												disabled: !usable || restoring,
+												'aria-label': t('restore.pick', { id: session.id }),
+												onChange: () => toggleRestore(key),
+											}),
+											e('span', { className: 'dsm-check-mark', 'aria-hidden': 'true' }, CheckIcon()),
+										),
+										e('span', { className: 'dsm-backup-id' }, session.id),
+										session.cwd ? e('span', { className: 'dsm-backup-cwd', title: session.cwd }, normalizePath(session.cwd)) : null,
+										usable ? null : e('span', { className: 'dsm-badge dsm-badge-archived' }, t('restore.missing')),
+									)
+								}),
+							),
+						)
+					}
+					restoreBody.push(e('ul', { className: 'dsm-list dsm-restore-list', role: 'group', 'aria-label': t('restore.title') }, rows))
+				}
+			}
+			const restoreFooter = e(
+				'footer',
+				{ className: 'dsm-foot' },
+				e('div', { className: 'dsm-foot-left' }, e('span', { className: 'dsm-hint' }, t('restore.footHint'))),
+				e(
+					'div',
+					{ className: 'dsm-foot-right' },
+					e('button', { type: 'button', className: 'dsm-btn dsm-btn-ghost', onClick: closeRestore, disabled: restoring }, t('restore.back')),
+					e(
+						'button',
+						{
+							type: 'button',
+							className: 'dsm-btn dsm-btn-restore',
+							onClick: submitRestore,
+							disabled: restoring || restorePicked.size === 0,
+							'aria-busy': restoring ? 'true' : 'false',
+						},
+						restoring ? t('restore.working') : t('restore.action', { n: restorePicked.size }),
+					),
+				),
+			)
+
+
 			return e(
 				'div',
 				{ className: 'dsm-backdrop', style: backdropStyle(), onMouseDown: onBackdrop, 'data-dsm': OVERLAY_ID },
@@ -1803,20 +2043,21 @@
 					e(
 						'header',
 						{ className: 'dsm-head' },
-						e('h2', { id: 'dsm-title', className: 'dsm-title' }, t('dialog.title')),
+						e('h2', { id: 'dsm-title', className: 'dsm-title' }, restoreOpen ? t('restore.title') : t('dialog.title')),
 						e(
 							'button',
 							{ type: 'button', className: 'dsm-iconbtn dsm-close', title: t('action.close'), 'aria-label': t('action.close'), onClick: close },
 							CloseIcon(),
 						),
 					),
-					e('p', { id: 'dsm-desc', className: 'dsm-desc' }, home ? t('dialog.desc', { backupRoot }) : t('dialog.desc.nohome')),
-					e('p', { className: 'dsm-stat', 'data-dsm-deleted-total': String(stats.deletedTotal) },
+					restoreOpen ? null : e('p', { id: 'dsm-desc', className: 'dsm-desc' }, home ? t('dialog.desc', { backupRoot }) : t('dialog.desc.nohome')),
+					restoreOpen ? null : e('p', { className: 'dsm-stat', 'data-dsm-deleted-total': String(stats.deletedTotal) },
 						t('stat.total', { n: stats.deletedTotal }),
 						stats.lastDeletedAt !== null ? ' · ' + t('stat.last', { time: absoluteTime(stats.lastDeletedAt) }) : '',
 						stats.unreadable ? ' · ' + t('stat.unreadable') : '',
 					),
-					...body,
+					...(restoreOpen ? restoreBody : body),
+					...(restoreOpen ? [] : [
 					e(
 						'div',
 						{ className: 'dsm-search' },
@@ -1838,7 +2079,7 @@
 								)
 							: null,
 					),
-					e(
+						e(
 						'div',
 						{ className: 'dsm-toolbar' },
 						e(
@@ -1881,8 +2122,9 @@
 							),
 						),
 					),
-					e('ul', { className: 'dsm-list', role: 'group', 'aria-label': t('list.aria') }, listItems),
-					e(
+						e('ul', { className: 'dsm-list', role: 'group', 'aria-label': t('list.aria') }, listItems),
+					]),
+					restoreOpen ? restoreFooter : e(
 						'footer',
 						{ className: 'dsm-foot' },
 						e(
@@ -1914,6 +2156,7 @@
 								e('span', { className: 'dsm-toggle-track', 'aria-hidden': 'true' }, e('span', { className: 'dsm-toggle-thumb' })),
 								e('span', { className: 'dsm-toggle-text' }, t('dialog.allowActive')),
 							),
+							e('button', { type: 'button', className: 'dsm-btn dsm-btn-ghost dsm-btn-restore-entry', onClick: openRestore, disabled: deleting || restoring }, t('restore.open')),
 						),
 						e(
 							'div',
@@ -2158,6 +2401,21 @@
 		'.dsm-check-input:checked+.dsm-check-mark{background:var(--dsw-alias-button-primary-fill,#4f7cff);border-color:var(--dsw-alias-button-primary-fill,#4f7cff)}',
 		'.dsm-check-input:checked+.dsm-check-mark>svg{opacity:1}',
 		'.dsm-check-input:focus-visible+.dsm-check-mark{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:1px}',
+		'.dsm-restore-hint{margin:0 0 8px;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;flex:none}',
+		'.dsm-restore-list{display:flex;flex-direction:column;gap:6px;padding:6px}',
+		'.dsm-backup{border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.08));border-radius:8px;background:var(--dsw-alias-bg-base,#fff);padding:6px 8px}',
+		'.dsm-backup-head{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dsw-alias-label-secondary,#6b7280);margin-bottom:3px}',
+		'.dsm-backup-time{font-weight:600;color:var(--dsw-alias-label-primary,#1f2328);font-variant-numeric:tabular-nums}',
+		'.dsm-backup-meta{margin-left:auto;font-size:11px}',
+		'.dsm-backup-row{display:flex;align-items:center;gap:8px;padding:4px 4px;border-radius:6px;cursor:pointer;font-size:12px;min-width:0}',
+		'.dsm-backup-row:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.04))}',
+		'.dsm-backup-row .dsm-check{margin-top:0}',
+		'.dsm-backup-row-off{opacity:.55;cursor:not-allowed}',
+		'.dsm-backup-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;white-space:nowrap}',
+		'.dsm-backup-cwd{color:var(--dsw-alias-label-secondary,#6b7280);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+		'.dsm-btn-restore{background:var(--dsw-alias-button-primary-fill,#4f7cff);color:#fff;font-weight:600}',
+		'.dsm-btn-restore:hover:not(:disabled){filter:brightness(1.06)}',
+		'.dsm-btn-restore-entry{margin-left:4px}',
 		'.dsm-list{flex:1 1 auto;min-height:140px;margin:0;padding:2px;border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.08));border-radius:10px;background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-base,#fff));overflow-y:auto;list-style:none;overscroll-behavior:contain;scrollbar-width:thin}',
 		'.dsm-row{border-radius:8px}',
 		'.dsm-run-dot{flex:none;display:inline-block;width:6px;height:6px;margin-right:1px;border-radius:50%;background:var(--dsw-alias-state-success-primary,#16a34a);box-shadow:0 0 0 2px rgba(22,163,74,.16)}',

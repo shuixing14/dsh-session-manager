@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] — 2026-12-20
+
+### Added — 从备份恢复
+
+- 对话框底部新增 **「⟲ 从备份恢复」** 入口：打开后列出 `session-delete-backup/*` 的每个备份
+  （删除时间、条数、大小），逐条勾选要恢复的会话 → 一键写回。
+- 恢复内容：
+  - `sessions/<id>/…` 会话目录（放回由会话 cwd 推导出的原项目目录）；
+  - `storages/session_projcache/<id>.json` 投影缓存；
+  - `workspace.json` 里的工作区归属（`sessionIds` / archived / pinned —— 只补缺失引用，不覆盖其它改动，写前留 `.bak-<时间戳>`）。
+- 安全：备份目录名与 id 严格校验（拒绝路径穿越）；**不覆盖已存在的会话**（报「目标会话已存在」）；
+  已删除的备份目录/缺失文件单条报错，不影响其它条目。
+- 新接口：`GET /dsh-session-manager/backups`、`POST /dsh-session-manager/restore`（同一套回环/同源/口令栅栏）。
+- 备份清单 `manifest.json` 现在额外记录 `cwd` 与 `dir`；旧备份没有记录时从会话日志头部读 cwd 兜底。
+
+### Tests
+
+- `restore-probe.mjs`：备份列表、恢复（目录+缓存+工作区归属）、拒绝覆盖、拒绝路径穿越 全部通过。
+- `client-check` 新增 `(l)` 组 6 项（入口按钮 → 列表 → 勾选 → POST /restore → 结果面板）。
+- `host-e2e 42/42`、`http-routes 47/47`（端点数 7→9）、`titles 11/11`、`core-probe` 通过。
+
 ## [0.8.0] — 2026-12-12
 
 ### Added
@@ -192,6 +213,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.9.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.0
 [0.8.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.8.0
 [0.3.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.3.0
 [0.2.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.2.0
