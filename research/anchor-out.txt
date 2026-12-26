@@ -1,0 +1,20 @@
+<TAB><TAB>e(
+<TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB>'li',
+<TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB>{ key: 'r-' + row.id, className: 'dsm-result-row' },
+<TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB>e('span', { className: 'dsm-result-mark', 'aria-hidden': 'true' }, row.ok ? '✓' : '×'),
+<TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB>e('code', { className: 'dsm-code' }, String(row.id).slice(0, 24)),
+<TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB>e('span', { className: 'dsm-result-msg' }, row.ok ? t('restore.result.ok', { cwd: row.cwd ?? '' }) : row.error || t('restore.result.fail')),
+<TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB>),
+<TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB>),
+<TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB>)
+<TAB><TAB><TAB><TAB><TAB><TAB><TAB><TAB>: null,
+<TAB><TAB><TAB><TAB><TAB><TAB>),
+<TAB><TAB><TAB><TAB><TAB>)
+<TAB><TAB><TAB><TAB>}
+<TAB><TAB><TAB><TAB>if (backups === null) {
+<TAB><TAB><TAB><TAB><TAB>restoreBody.push(
+<TAB><TAB><TAB><TAB><TAB><TAB>e('ul', { className: 'dsm-list' }, e('li', { className: 'dsm-state' }, t('restore.loading'))),
+<TAB><TAB><TAB><TAB><TAB>)
+<TAB><TAB><TAB><TAB>} else if (backups.length === 0) {
+<TAB><TAB><TAB><TAB><TAB>restoreBody.push(
+<TAB><TAB><TAB><TAB><TAB><TAB>e('ul', { className: 'dsm-list' }, e('li', { className: 'dsm-state' }, t('res

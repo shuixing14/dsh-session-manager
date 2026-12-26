@@ -1320,12 +1320,26 @@ async function main() {
       if (init.method === 'GET' && url.endsWith('/dsh-session-manager/backups')) {
         return httpOk({
           root: 'C:\\Users\\tester\\.dsh\\session-delete-backup',
-          backups: [{
-            name: '2026-12-12T22-55-35',
-            deletedAt: '2026-12-12T22:55:35.000Z',
-            sizeBytes: 2048,
-            sessions: [{ id: 'session-a', title: '恢复测试会话', cwd: 'D:\\dsh\\alpha', restorable: true }],
-          }],
+          backups: [
+            {
+              name: '2026-12-12T22-55-35',
+              deletedAt: '2026-12-12T22:55:35.000Z',
+              sizeBytes: 2048,
+              sessions: [{ id: 'session-deleted-1', title: '恢复测试会话', cwd: 'D:\\dsh\\alpha', restorable: true }],
+            },
+            {
+              name: '2026-12-12T22-50-00',
+              deletedAt: '2026-12-12T22:50:00.000Z',
+              sizeBytes: 1500,
+              sessions: [{ id: 'session-deleted-1', title: '恢复测试会话', cwd: 'D:\\dsh\\alpha', restorable: true }],
+            },
+            {
+              name: '2026-12-12T22-40-00',
+              deletedAt: '2026-12-12T22:40:00.000Z',
+              sizeBytes: 396,
+              sessions: [{ id: 'session-empty-1', cwd: 'D:\\dsh\\alpha', restorable: false }],
+            },
+          ],
         })
       }
       if (init.method === 'POST' && url.endsWith('/dsh-session-manager/restore')) {
@@ -1352,8 +1366,12 @@ async function main() {
     tree = dialog.rerender()
     const backupText = JSON.stringify(tree)
     ok(backupText.includes('dsm-backup'), '(l) backups are listed', backupText.includes('dsm-backup') ? 'ok' : 'missing')
-    ok(backupText.includes('session-a'), '(l) a backup session row is shown', backupText.includes('session-a') ? 'ok' : 'missing')
+    ok(backupText.includes('session-deleted-1'), '(l) a backup session row is shown', backupText.includes('session-deleted-1') ? 'ok' : 'missing')
     ok(backupText.includes('恢复测试会话'), '(l) the backup row shows the session title', backupText.includes('恢复测试会话') ? 'ok' : 'missing')
+    const backupCards = findAll(tree, (node) => node.type === 'div' && String(node.props.className || '') === 'dsm-backup')
+    ok(backupCards.length === 1, '(l) duplicate backups of one session collapse into one row', 'cards=' + backupCards.length)
+    ok(backupText.includes('另有 1 个较早备份'), '(l) older duplicate backups are counted', backupText.includes('另有 1 个较早备份') ? 'ok' : 'missing')
+    ok(!backupText.includes('session-empty-1'), '(l) backups without any restorable session are hidden', backupText.includes('session-empty-1') ? 'unexpected' : 'ok')
 
     const pick = findAll(tree, (node) => node.type === 'input' && String(node.props['aria-label'] || '').includes('恢复'))[0]
     ok(!!pick, '(l) a backup session can be picked', pick ? 'ok' : 'missing')
@@ -1364,7 +1382,7 @@ async function main() {
     fire(action, {})
     await flush()
     tree = dialog.rerender()
-    ok(restorePosts.length === 1 && restorePosts[0].items[0].backup === '2026-12-12T22-55-35' && restorePosts[0].items[0].id === 'session-a', '(l) POST /restore sends the picked backup item', JSON.stringify(restorePosts))
+    ok(restorePosts.length === 1 && restorePosts[0].items[0].backup === '2026-12-12T22-55-35' && restorePosts[0].items[0].id === 'session-deleted-1', '(l) POST /restore sends the picked backup item', JSON.stringify(restorePosts))
     ok(JSON.stringify(tree).includes('恢复结果'), '(l) the restore result panel is shown after restoring', JSON.stringify(tree).includes('恢复结果') ? 'ok' : 'missing')
   }
 

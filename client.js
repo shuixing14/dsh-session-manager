@@ -47,6 +47,9 @@
 	// ── 词典（中文是键集来源；英文逐条对齐）─────────────────────────────
 	const zh = {
 
+		'restore.older': '另有 {n} 个较早备份',
+		'restore.copies': '{n} 个备份',
+		'restore.exists': '已存在',
 		'restore.open': '⟲ 从备份恢复',
 		'restore.title': '从备份恢复',
 		'restore.hint': '选择 session-delete-backup 里的备份；恢复会写回会话日志、投影缓存与原来的工作区归属。已存在的会话不会被覆盖。',
@@ -145,6 +148,9 @@
 	}
 	const en = {
 
+		'restore.older': '+{n} older backups',
+		'restore.copies': '{n} backups',
+		'restore.exists': 'already exists',
 		'restore.open': '⟲ Restore from backup',
 		'restore.title': 'Restore from backup',
 		'restore.hint': 'Pick sessions from session-delete-backup; restoring writes back the log, projection cache and original workspace membership. Existing sessions are never overwritten.',
@@ -1938,8 +1944,8 @@
 												'li',
 												{ key: 'r-' + row.id, className: 'dsm-result-row' },
 												e('span', { className: 'dsm-result-mark', 'aria-hidden': 'true' }, row.ok ? '✓' : '×'),
-												e('code', { className: 'dsm-code' }, String(row.id).slice(0, 24)),
-												e('span', { className: 'dsm-result-msg' }, row.ok ? t('restore.result.ok', { cwd: row.cwd ?? '' }) : row.error || t('restore.result.fail')),
+												row.title ? e('span', { className: 'dsm-result-title', title: row.id }, row.title) : e('code', { className: 'dsm-code' }, String(row.id).slice(0, 24)),
+												e('span', { className: 'dsm-result-msg' }, row.ok ? t('restore.result.ok', { cwd: row.cwd ? ' → ' + normalizePath(row.cwd) : '' }) : row.error || t('restore.result.fail')),
 											),
 										),
 									)
@@ -1956,55 +1962,95 @@
 						e('ul', { className: 'dsm-list' }, e('li', { className: 'dsm-state' }, t('restore.empty'))),
 					)
 				} else {
-					const rows = []
-					for (const backup of backups) {
+					// 按会话聚合：同一会话在多个备份里出现时只列一条（优先最新可恢复的备份），
+					// 并标注另有几个较早备份；没有任何可恢复会话的备份（失败删除留下的空壳）不列出。
+					const existingIds = new Set(rows.map((row) => row && row.id).filter(Boolean))
+					const grouped = new Map()
+					const ordered = []
+					const backupsNewestFirst = backups.slice().sort((a, b) => {
+						const ta = Date.parse(a.deletedAt || '') || 0
+						const tb = Date.parse(b.deletedAt || '') || 0
+						if (ta !== tb) return tb - ta
+						return String(b.name).localeCompare(String(a.name))
+					})
+					for (const backup of backupsNewestFirst) {
 						const backupName = typeof backup.name === 'string' ? backup.name : ''
-						const sessions = Array.isArray(backup.sessions) ? backup.sessions : []
-						const time = backup.deletedAt ? absoluteTime(Date.parse(backup.deletedAt)) : ''
-						rows.push(
-							e(
+						const sessionsOfBackup = Array.isArray(backup.sessions) ? backup.sessions : []
+						for (const session of sessionsOfBackup) {
+							const sid = session && typeof session.id === 'string' ? session.id : ''
+							if (sid === '') continue
+							let entry = grouped.get(sid)
+							if (!entry) {
+								entry = { id: sid, title: '', cwd: '', copies: [] }
+								grouped.set(sid, entry)
+								ordered.push(entry)
+							}
+							if (!entry.title && session.title) entry.title = session.title
+							if (!entry.cwd && session.cwd) entry.cwd = session.cwd
+							entry.copies.push({
+								name: backupName,
+								time: backup.deletedAt || '',
+								restorable: session.restorable !== false,
+							})
+						}
+					}
+					const available = ordered.filter((entry) => entry.copies.some((copy) => copy.restorable))
+					if (available.length === 0) {
+						restoreBody.push(e('ul', { className: 'dsm-list' }, e('li', { className: 'dsm-state' }, t('restore.empty'))))
+					} else {
+						const rows = available.map((entry) => {
+							const pick = entry.copies.find((copy) => copy.restorable) || entry.copies[0]
+							const key = restoreKeyOf(pick.name, entry.id)
+							const picked = restorePicked.has(key)
+							const exists = existingIds.has(entry.id)
+							const usable = !exists && pick.restorable !== false
+							const older = entry.copies.length - 1
+							const time = pick.time ? absoluteTime(Date.parse(pick.time)) : ''
+							return e(
 								'div',
-								{ key: 'b-' + backupName, className: 'dsm-backup' },
+								{ key: 'g-' + entry.id, className: 'dsm-backup' },
 								e(
 									'div',
 									{ className: 'dsm-backup-head' },
-									e('span', { className: 'dsm-backup-time' }, time || backupName),
-									e('span', { className: 'dsm-backup-meta' }, t('restore.backupMeta', { n: sessions.length, size: formatBytes(backup.sizeBytes || 0) || '' })),
+									e('span', { className: 'dsm-backup-time' }, time || pick.name),
+									older > 0
+										? e('span', { className: 'dsm-backup-older', title: entry.copies.map((copy) => copy.name).join(', ') }, t('restore.older', { n: older }))
+										: null,
+									e('span', { className: 'dsm-backup-meta' }, t('restore.copies', { n: entry.copies.length })),
 								),
-								sessions.map((session) => {
-									const key = restoreKeyOf(backupName, session.id)
-									const picked = restorePicked.has(key)
-									const usable = session.restorable !== false
-									return e(
-										'label',
-										{ key, className: 'dsm-backup-row' + (usable ? '' : ' dsm-backup-row-off') },
-										e(
-											'span',
-											{ className: 'dsm-check dsm-check-sm' },
-											e('input', {
-												type: 'checkbox',
-												className: 'dsm-check-input',
-												checked: picked,
-												disabled: !usable || restoring,
-												'aria-label': t('restore.pick', { id: session.id }),
-												onChange: () => toggleRestore(key),
-											}),
-											e('span', { className: 'dsm-check-mark', 'aria-hidden': 'true' }, CheckIcon()),
-										),
-										e(
-											'span',
-											{ className: 'dsm-backup-title' + (session.title ? '' : ' dsm-backup-title-empty'), title: session.title || session.id },
-											session.title || t('row.untitled'),
-										),
-										e('span', { className: 'dsm-backup-id', title: session.id }, session.id),
-										session.cwd ? e('span', { className: 'dsm-backup-cwd', title: session.cwd }, normalizePath(session.cwd)) : null,
-										usable ? null : e('span', { className: 'dsm-badge dsm-badge-archived' }, t('restore.missing')),
-									)
-								}),
-							),
-						)
+								e(
+									'label',
+									{ className: 'dsm-backup-row' + (usable ? '' : ' dsm-backup-row-off') },
+									e(
+										'span',
+										{ className: 'dsm-check dsm-check-sm' },
+										e('input', {
+											type: 'checkbox',
+											className: 'dsm-check-input',
+											checked: picked,
+											disabled: !usable || restoring,
+											'aria-label': t('restore.pick', { id: entry.id }),
+											onChange: () => toggleRestore(key),
+										}),
+										e('span', { className: 'dsm-check-mark', 'aria-hidden': 'true' }, CheckIcon()),
+									),
+									e(
+										'span',
+										{ className: 'dsm-backup-title' + (entry.title ? '' : ' dsm-backup-title-empty'), title: entry.title || entry.id },
+										entry.title || t('row.untitled'),
+									),
+									e('span', { className: 'dsm-backup-id', title: entry.id }, entry.id),
+									entry.cwd ? e('span', { className: 'dsm-backup-cwd', title: entry.cwd }, normalizePath(entry.cwd)) : null,
+									exists
+										? e('span', { className: 'dsm-badge dsm-badge-archived' }, t('restore.exists'))
+										: pick.restorable === false
+											? e('span', { className: 'dsm-badge dsm-badge-archived' }, t('restore.missing'))
+											: null,
+								),
+							)
+						})
+						restoreBody.push(e('ul', { className: 'dsm-list dsm-restore-list', role: 'group', 'aria-label': t('restore.title') }, rows))
 					}
-					restoreBody.push(e('ul', { className: 'dsm-list dsm-restore-list', role: 'group', 'aria-label': t('restore.title') }, rows))
 				}
 			}
 			const restoreFooter = e(
@@ -2408,6 +2454,8 @@
 		'.dsm-check-input:focus-visible+.dsm-check-mark{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:1px}',
 		'.dsm-restore-hint{margin:0 0 8px;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;flex:none}',
 		'.dsm-restore-list{display:flex;flex-direction:column;gap:6px;padding:6px}',
+		'.dsm-backup-older{margin-left:6px;font-size:11px;color:var(--dsw-alias-label-secondary,#6b7280);white-space:nowrap}',
+		'.dsm-result-title{flex:none;max-width:42%;font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-primary,#1f2328);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
 		'.dsm-backup{border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.08));border-radius:8px;background:var(--dsw-alias-bg-base,#fff);padding:6px 8px}',
 		'.dsm-backup-head{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dsw-alias-label-secondary,#6b7280);margin-bottom:3px}',
 		'.dsm-backup-time{font-weight:600;color:var(--dsw-alias-label-primary,#1f2328);font-variant-numeric:tabular-nums}',

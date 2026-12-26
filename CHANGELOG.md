@@ -4,6 +4,32 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.2] — 2026-12-26
+
+### Fixed — 恢复后的归属与恢复列表整理
+
+- **恢复后工作区归属走官方写路径**：会话文件拷回后，先对原工作区调用
+  `Workspace.attachSession(id)`（同时更新宿主内存、`workspace.json` 并派发 `domain/changed`，
+  运行中的侧栏立刻认账，也不会被之后的内存写回覆盖）；原备份里归档/置顶的会话再经
+  `archiveSession` / `pinSession` 恢复状态。软接口不可用时仍按文件对账兜底。
+- **恢复失败回滚**：拷贝中途出错（或投影缓存写入失败）会删掉这次新建的会话目录，
+  不再留下「半个会话」让重试卡在「目标会话已存在」。
+- 备份列表的会话在 manifest 缺 `cwd` 时，从备份日志头部读 cwd（旧备份也能显示原目录）。
+- 恢复结果条目显示会话名称（不再只有截断 id）；成功提示带原目录（`已恢复 → D:/dsh`）。
+
+### Changed — 恢复列表更好读
+
+- 同一会话出现在多个备份里只显示一条，取**最新**可恢复的备份，并标注「另有 N 个较早备份」。
+- 没有任何可恢复会话的备份（失败删除留下的空壳，只有 manifest）不再列出。
+- 当前已存在的会话显示「已存在」并禁用勾选，避免重复恢复报错。
+- 排序按 `deletedAt` 时间，不再依赖目录名字典序。
+
+### Tests
+
+- `restore-registry-probe.mjs` 新增：确认恢复时调用 `Workspace.attachSession`（`workspace:attached`）。
+- `client-check` (l) 新增分组/较早备份计数/隐藏空备份断言；`restore-probe` 通过；`host-e2e 42/42`、
+  `http-routes 47/47`、`titles 11/11`、`core-probe` 通过。
+
 ## [0.9.1] — 2026-12-20
 
 ### Fixed — 恢复列表显示会话名
@@ -229,6 +255,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.9.2]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.2
 [0.9.1]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.1
 [0.9.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.0
 [0.8.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.8.0
