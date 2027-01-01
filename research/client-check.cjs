@@ -1402,6 +1402,8 @@ async function main() {
 
     const treeText = JSON.stringify(tree)
     ok(treeText.includes('工作区 · alpha'), '(m) rows show their workspace badge', treeText.includes('工作区 · alpha') ? 'ok' : 'missing')
+    const rowA = findAll(tree, (node) => node.type === 'li' && String(node.props.className || '').includes('dsm-row') && JSON.stringify(node).includes('session-a'))[0]
+    ok(!!rowA && !JSON.stringify(rowA).includes('D:/dsh/alpha'), '(m) workspace rows no longer repeat the workspace path in their meta', rowA ? 'path still in row' : 'row missing')
 
     select.props.onChange({ target: { value: 'ws-alpha' }, preventDefault() {}, stopPropagation() {} })
     tree = dialog.rerender()

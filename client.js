@@ -1941,7 +1941,8 @@
 					const parentTip = parentLabel(row, byIdRows, t)
 					if (parentTip !== '') meta.push({ text: parentTip, className: 'dsm-meta-parent' })
 					if (row.workspaceTitle) meta.push({ text: t('ws.badge', { title: row.workspaceTitle }), className: 'dsm-meta-ws', title: row.workspacePath || row.cwd || row.workspaceTitle })
-					if (row.cwd) meta.push({ text: normalizePath(row.cwd) })
+					// 有工作区的会话：路径已在分组头和徽标悬停里，行内不再重复显示；未分组的会话仍显示原目录。
+					if (row.cwd && !row.workspaceTitle) meta.push({ text: normalizePath(row.cwd) })
 					const size = formatBytes(row.bytes)
 					if (size !== '') meta.push({ text: size })
 					listItems.push(

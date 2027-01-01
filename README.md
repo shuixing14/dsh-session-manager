@@ -45,7 +45,7 @@ DeepSeek Harness 目前**没有**删除会话的能力：
   按最后使用排序。
 - **父子关系一眼可辨** —— 父会话「含 N 个子会话」，子会话「↳ 子会话 · 父会话：…」，父行紧跟子行。
 - **与侧边栏一致** —— 默认只列侧边栏里的会话；「不在侧边栏（N）」开关可展开子会话 / 孤立记录。
-- **工作区区分** —— 列表按工作区分组，分组头（吸顶）把各个工作区的会话隔开（标题 + 条数 + 路径，未分组放最后）；工具栏可按工作区筛选；每行显示 `工作区 · 标题`；恢复列表也显示原工作区。
+- **工作区区分** —— 列表按工作区分组，分组头（吸顶）把各个工作区的会话隔开（标题 + 条数 + 路径，未分组放最后）；工具栏可按工作区筛选；每行显示 `工作区 · 标题`（路径只在分组头/徽标悬停里，行内不再重复）；恢复列表也显示原工作区。
 - **删除前备份** —— 复制会话目录、投影缓存文档、`workspace.json` / `session_projcache.json`，并写 `manifest.json`。
 - **删完自动刷新** —— 宿主经官方 `Workspace.detachSession()` 摘除工作区引用并广播 `api-session/removed`，
   前端再 `sessions.refresh()`，侧边栏**不需要重启**就少一行。
@@ -73,7 +73,7 @@ plugin_manager install_bundle  target: <本仓库目录的绝对路径>
 
 ```bash
 # 从 Releases 下载 dsh-session-manager-<version>.tgz
-dsh plugin --profile desktop add ./dsh-session-manager-0.10.1.tgz
+dsh plugin --profile desktop add ./dsh-session-manager-0.10.2.tgz
 ```
 
 ### ③ 本地开发（link）

@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.2] — 2027-01-01
+
+### Changed — 会话行不再重复显示工作区路径
+
+- 已有工作区的会话行里，移除 `D:/dsh` 这类目录文字（分组头已显示 `dsh  2  D:/dsh`，
+  行内徽标 `工作区 · dsh` 悬停也能看到完整路径）。行内保留徽标、时间、大小。
+- 未分组的会话（没有工作区徽标）仍在行内显示原目录，信息不丢。
+
+### Tests
+
+- `client-check` (m) 新增一行：工作区会话的 row 里不再出现 `D:/dsh/alpha`。
+- `host-e2e 42/42` · `http-routes 47/47` · `titles 11/11`。
+
 ## [0.10.1] — 2027-01-01
 
 ### Changed — 用分组头隔开各个工作区的会话
@@ -291,6 +304,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.10.2]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.10.2
 [0.10.1]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.10.1
 [0.10.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.10.0
 [0.9.2]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.2
