@@ -1401,7 +1401,7 @@ async function main() {
     ok(options.length === 4, '(m) options = all workspaces + dsh/alpha/beta', 'options=' + options.length)
 
     const treeText = JSON.stringify(tree)
-    ok(treeText.includes('工作区 · alpha'), '(m) rows show their workspace badge', treeText.includes('工作区 · alpha') ? 'ok' : 'missing')
+    ok(!treeText.includes('工作区 · alpha') && !treeText.includes('工作区 · dsh'), '(m) rows no longer repeat the workspace label (the group header carries it)', treeText.includes('工作区 · ') ? 'still present' : 'ok')
     const rowA = findAll(tree, (node) => node.type === 'li' && String(node.props.className || '').includes('dsm-row') && JSON.stringify(node).includes('session-a'))[0]
     ok(!!rowA && !JSON.stringify(rowA).includes('D:/dsh/alpha'), '(m) workspace rows no longer repeat the workspace path in their meta', rowA ? 'path still in row' : 'row missing')
 

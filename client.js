@@ -55,7 +55,6 @@
 		'ws.none': '未分组',
 		'ws.unnamed': '未命名工作区',
 		'ws.option': '{title}（{n}）',
-		'ws.badge': '工作区 · {title}',
 		'ws.count': '该工作区 {n} 条会话',
 		'restore.open': '⟲ 从备份恢复',
 		'restore.title': '从备份恢复',
@@ -163,7 +162,6 @@
 		'ws.none': 'Ungrouped',
 		'ws.unnamed': 'Untitled workspace',
 		'ws.option': '{title} ({n})',
-		'ws.badge': 'workspace · {title}',
 		'ws.count': '{n} sessions in this workspace',
 		'restore.open': '⟲ Restore from backup',
 		'restore.title': 'Restore from backup',
@@ -1940,7 +1938,6 @@
 					}
 					const parentTip = parentLabel(row, byIdRows, t)
 					if (parentTip !== '') meta.push({ text: parentTip, className: 'dsm-meta-parent' })
-					if (row.workspaceTitle) meta.push({ text: t('ws.badge', { title: row.workspaceTitle }), className: 'dsm-meta-ws', title: row.workspacePath || row.cwd || row.workspaceTitle })
 					// 有工作区的会话：路径已在分组头和徽标悬停里，行内不再重复显示；未分组的会话仍显示原目录。
 					if (row.cwd && !row.workspaceTitle) meta.push({ text: normalizePath(row.cwd) })
 					const size = formatBytes(row.bytes)
@@ -2643,7 +2640,6 @@
 		'.dsm-row-meta{display:flex;align-items:center;gap:8px;min-width:0;color:var(--dsw-alias-label-secondary,#6b7280);font-size:11.5px}',
 		'.dsm-ws-select{flex:none;max-width:190px;height:26px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.12));background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#1f2328);font-size:12px;padding:0 6px;cursor:pointer}',
 		'.dsm-ws-select:disabled{opacity:.55}',
-		'.dsm-meta-ws{color:var(--dsw-alias-label-primary,#1f2328);font-weight:600}',
 		'.dsm-backup-ws{color:var(--dsw-alias-label-primary,#1f2328);font-weight:600}',
 		'.dsm-meta-part{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 		'.dsm-meta-part:first-child{flex:none}',
