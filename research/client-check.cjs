@@ -154,10 +154,10 @@ const SESSIONS = {
   currentSessionId: 'session-current',
   stats: SESSION_STATS,
   sessions: [
-    { id: 'session-current', title: '当前会话', inWorkspace: true, cwd: 'D:\\dsh', createdAt: Date.now() - 60000, running: true, children: ['session-child'] },
-    { id: 'session-child', title: '子代理', cwd: 'D:\\dsh', createdAt: Date.now() - 120000, parentId: 'session-current', origin: 'subagent', inWorkspace: true, children: [] },
-    { id: 'session-a', title: '重构索引器', inWorkspace: true, updatedAt: Date.now() - 3600000, cwd: 'D:\\dsh\\alpha', createdAt: Date.now() - 3 * 86400000, children: [], bytes: 4096 },
-    { id: 'session-b', title: '调试窗口闪烁', inWorkspace: true, cwd: 'D:\\dsh\\beta', createdAt: Date.now() - 3600000, archived: true, running: true, children: [], bytes: 307200 },
+    { id: 'session-current', title: '当前会话', inWorkspace: true, workspaceId: 'ws-dsh', workspaceTitle: 'dsh', workspacePath: 'D:\\dsh', cwd: 'D:\\dsh', createdAt: Date.now() - 60000, running: true, children: ['session-child'] },
+    { id: 'session-child', title: '子代理', cwd: 'D:\\dsh', workspaceId: 'ws-dsh', workspaceTitle: 'dsh', workspacePath: 'D:\\dsh', createdAt: Date.now() - 120000, parentId: 'session-current', origin: 'subagent', inWorkspace: true, children: [] },
+    { id: 'session-a', title: '重构索引器', inWorkspace: true, workspaceId: 'ws-alpha', workspaceTitle: 'alpha', workspacePath: 'D:\\dsh\\alpha', updatedAt: Date.now() - 3600000, cwd: 'D:\\dsh\\alpha', createdAt: Date.now() - 3 * 86400000, children: [], bytes: 4096 },
+    { id: 'session-b', title: '调试窗口闪烁', inWorkspace: true, workspaceId: 'ws-beta', workspaceTitle: 'beta', workspacePath: 'D:\\dsh\\beta', cwd: 'D:\\dsh\\beta', createdAt: Date.now() - 3600000, archived: true, running: true, children: [], bytes: 307200 },
     { id: 'orphan-1', title: 'garbage', cwd: null, createdAt: null, orphan: true, inWorkspace: false, children: [] },
   ],
 }
@@ -1325,7 +1325,7 @@ async function main() {
               name: '2026-12-12T22-55-35',
               deletedAt: '2026-12-12T22:55:35.000Z',
               sizeBytes: 2048,
-              sessions: [{ id: 'session-deleted-1', title: '恢复测试会话', cwd: 'D:\\dsh\\alpha', restorable: true }],
+              sessions: [{ id: 'session-deleted-1', title: '恢复测试会话', cwd: 'D:\\dsh\\alpha', workspaceTitle: 'alpha', workspacePath: 'D:\\dsh\\alpha', restorable: true }],
             },
             {
               name: '2026-12-12T22-50-00',
@@ -1368,6 +1368,7 @@ async function main() {
     ok(backupText.includes('dsm-backup'), '(l) backups are listed', backupText.includes('dsm-backup') ? 'ok' : 'missing')
     ok(backupText.includes('session-deleted-1'), '(l) a backup session row is shown', backupText.includes('session-deleted-1') ? 'ok' : 'missing')
     ok(backupText.includes('恢复测试会话'), '(l) the backup row shows the session title', backupText.includes('恢复测试会话') ? 'ok' : 'missing')
+    ok(backupText.includes('alpha · D:/dsh/alpha'), '(l) the backup row shows its workspace', backupText.includes('alpha · D:/dsh/alpha') ? 'ok' : 'missing')
     const backupCards = findAll(tree, (node) => node.type === 'div' && String(node.props.className || '') === 'dsm-backup')
     ok(backupCards.length === 1, '(l) duplicate backups of one session collapse into one row', 'cards=' + backupCards.length)
     ok(backupText.includes('另有 1 个较早备份'), '(l) older duplicate backups are counted', backupText.includes('另有 1 个较早备份') ? 'ok' : 'missing')
@@ -1384,6 +1385,34 @@ async function main() {
     tree = dialog.rerender()
     ok(restorePosts.length === 1 && restorePosts[0].items[0].backup === '2026-12-12T22-55-35' && restorePosts[0].items[0].id === 'session-deleted-1', '(l) POST /restore sends the picked backup item', JSON.stringify(restorePosts))
     ok(JSON.stringify(tree).includes('恢复结果'), '(l) the restore result panel is shown after restoring', JSON.stringify(tree).includes('恢复结果') ? 'ok' : 'missing')
+  }
+
+  // (m) 不同工作区的区分：行内工作区徽标 + 工作区筛选
+  {
+    sandbox.fetch = (url, init) => httpInit(url, init)
+    plugin.apply(ctx)
+    const dialog = openDialogHandle()
+    await flush()
+    tree = dialog.rerender()
+
+    const select = findAll(tree, (node) => node.type === 'select' && String(node.props.className || '').includes('dsm-ws-select'))[0]
+    ok(!!select, '(m) workspace filter is rendered when sessions span multiple workspaces', select ? 'ok' : 'missing')
+    const options = select ? findAll(select, (node) => node.type === 'option') : []
+    ok(options.length === 4, '(m) options = all workspaces + dsh/alpha/beta', 'options=' + options.length)
+
+    const treeText = JSON.stringify(tree)
+    ok(treeText.includes('工作区 · alpha'), '(m) rows show their workspace badge', treeText.includes('工作区 · alpha') ? 'ok' : 'missing')
+
+    select.props.onChange({ target: { value: 'ws-alpha' }, preventDefault() {}, stopPropagation() {} })
+    tree = dialog.rerender()
+    const alphaRows = findAll(tree, (node) => node.type === 'li' && String(node.props.className || '').includes('dsm-row'))
+    ok(alphaRows.length === 1 && JSON.stringify(alphaRows).includes('session-a'), '(m) picking a workspace filters the list to it', 'rows=' + alphaRows.length)
+
+    const select2 = findAll(tree, (node) => node.type === 'select' && String(node.props.className || '').includes('dsm-ws-select'))[0]
+    select2.props.onChange({ target: { value: 'all' }, preventDefault() {}, stopPropagation() {} })
+    tree = dialog.rerender()
+    const allRows = findAll(tree, (node) => node.type === 'li' && String(node.props.className || '').includes('dsm-row'))
+    ok(allRows.length === 4, '(m) "all workspaces" restores the full list', 'rows=' + allRows.length)
   }
 
   console.log('')

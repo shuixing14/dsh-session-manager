@@ -326,6 +326,12 @@ await check('sessions.list: returns list, home, currentSessionId, rows', async (
   assert(byId.get(ID.parent).open === true, 'open flag missing')
   assert(byId.get(ID.target).archived === true && byId.get(ID.target).pinned === true, 'workspace flags missing on target')
   assert(byId.get(ID.target).inWorkspace === true, 'inWorkspace flag missing on target')
+  assert(
+    byId.get(ID.running).workspaceId === 'ws-1' && byId.get(ID.running).workspaceTitle === 'proj' && byId.get(ID.running).workspacePath === CWD,
+    'workspace fields missing/wrong on ws-1 row: ' + JSON.stringify([byId.get(ID.running).workspaceId, byId.get(ID.running).workspaceTitle, byId.get(ID.running).workspacePath]),
+  )
+  assert(byId.get(ID.keepSessionPrefix).workspaceTitle === 'other', 'workspace title wrong on ws-2 row')
+  assert(byId.get(ID.orphan).workspaceId === null && byId.get(ID.orphan).workspaceTitle === null, 'orphan row should have no workspace')
   assert(byId.get(ID.child).parentId === ID.parent, 'child parentId missing')
   assert(Array.isArray(byId.get(ID.parent).children) && byId.get(ID.parent).children.includes(ID.child), 'parent.children missing child')
   return `sessions=${listing.sessions.length} orphans=${listing.sessions.filter((s) => s.orphan).length}`

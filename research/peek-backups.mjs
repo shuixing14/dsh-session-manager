@@ -12,5 +12,5 @@ const res = makeRes()
 await found.handler(makeReq({ method: 'GET', headers: { host: '127.0.0.1:5471', origin: 'http://127.0.0.1:5471', 'sec-fetch-site': 'same-origin' } }), res)
 const body = JSON.parse(res.body)
 for (const b of body.backups) {
-  console.log(b.name, '|', b.sessions.map((s) => `${s.title || '(no title)'} :: ${s.id.slice(0, 20)} :: restorable=${s.restorable}`).join(' ; '))
+  console.log(b.name, '|', b.sessions.map((s) => `${s.title || '(no title)'} [${s.workspaceTitle || '(no workspace)'} @ ${s.workspacePath || s.cwd || '-'}] :: ${s.id.slice(0, 20)} :: restorable=${s.restorable}`).join(' ; '))
 }

@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] — 2027-01-01
+
+### Added — 工作区区分
+
+- **删除列表按工作区筛选**：当会话分布在多个工作区时，工具栏出现「工作区」下拉
+  （`全部工作区（N） / dsh（8） / Desktop（1） / 未分组（N）`）；切换筛选会剪掉不在新视图里的已选会话，
+  避免误删看不见的条目。只有一个工作区时不显示下拉。
+- **每行显示所属工作区**：会话 meta 行新增 `工作区 · <标题>` 徽标（悬停看工作区路径），
+  后接原目录；未登记在任何工作区的会话不显示徽标。
+- **恢复列表显示原工作区**：`dsh · D:/dsh`（来自备份的 `workspace.json.bak` 快照），
+  恢复后仍按快照回到原工作区。
+- `/list` 的每行新增 `workspaceId` / `workspaceTitle` / `workspacePath` 字段（无归属时为 `null`）；
+  `/backups` 的每条会话新增同样三个字段（来自备份快照）。
+
+### Tests
+
+- `host-e2e` 新增工作区字段断言（ws-1 行 / ws-2 行 / orphan 为 null）。
+- `client-check` 新增 `(m)` 组 5 项：工作区筛选渲染、选项数量、行内徽标、筛选到单工作区、切回全部；
+  `(l)` 新增恢复列表工作区标签断言。
+- `host-e2e 42/42` · `http-routes 47/47` · `titles 11/11` · `restore-probe` · `restore-registry-probe` 通过。
+
 ## [0.9.2] — 2026-12-26
 
 ### Fixed — 恢复后的归属与恢复列表整理
@@ -255,6 +276,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.10.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.10.0
 [0.9.2]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.2
 [0.9.1]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.1
 [0.9.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.0

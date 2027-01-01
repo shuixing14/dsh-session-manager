@@ -45,6 +45,7 @@ DeepSeek Harness 目前**没有**删除会话的能力：
   按最后使用排序。
 - **父子关系一眼可辨** —— 父会话「含 N 个子会话」，子会话「↳ 子会话 · 父会话：…」，父行紧跟子行。
 - **与侧边栏一致** —— 默认只列侧边栏里的会话；「不在侧边栏（N）」开关可展开子会话 / 孤立记录。
+- **工作区区分** —— 会话分布在多个工作区时，工具栏可按工作区筛选（全部 / 各工作区 / 未分组）；每行显示 `工作区 · 标题`；恢复列表也显示原工作区。
 - **删除前备份** —— 复制会话目录、投影缓存文档、`workspace.json` / `session_projcache.json`，并写 `manifest.json`。
 - **删完自动刷新** —— 宿主经官方 `Workspace.detachSession()` 摘除工作区引用并广播 `api-session/removed`，
   前端再 `sessions.refresh()`，侧边栏**不需要重启**就少一行。
@@ -72,7 +73,7 @@ plugin_manager install_bundle  target: <本仓库目录的绝对路径>
 
 ```bash
 # 从 Releases 下载 dsh-session-manager-<version>.tgz
-dsh plugin --profile desktop add ./dsh-session-manager-0.9.2.tgz
+dsh plugin --profile desktop add ./dsh-session-manager-0.10.0.tgz
 ```
 
 ### ③ 本地开发（link）
@@ -150,20 +151,29 @@ npm / git 源写法、每次发版的完整流程见 **[PUBLISHING.md](PUBLISHIN
 4. 点 **删除**（默认勾选「删除前备份」）。
 5. 结果面板给出每个 id 的结果与备份路径；侧边栏会同步刷新。
 
-### 从备份还原
+### 从备份恢复
+
+**界面恢复（推荐）**：打开「删除会话」对话框 → 底部 **「⟲ 从备份恢复」** → 勾选会话 → **「恢复 N 项」**。
+会写回会话目录、投影缓存与工作区归属（经 `Workspace.attachSession` 官方写路径，运行中的侧栏立即认账）；
+已存在的会话不会被覆盖；同一会话的多个备份只列一条（取最新），并标注「另有 N 个较早备份」。
+恢复完成后自动刷新列表。
+
+备份目录结构：
 
 ```
 <DSH_HOME>/session-delete-backup/<timestamp>/
-├─ manifest.json                     # 本次删除的 id、结果、时间、home
+├─ manifest.json                     # 本次删除的 id、结果、时间、home、cwd、title
 ├─ sessions/<session-id>/…           # 原始会话日志目录
 └─ storages/
-   ├─ workspace.json.bak             # 编辑前的整份文件
+   ├─ workspace.json.bak             # 删除前的整份工作区文件（含归属 / 归档 / 置顶）
    ├─ session_projcache.json.bak     # 若存在
    └─ session_projcache/<id>.json    # 投影缓存文档
 ```
 
-把 `sessions/<session-id>` 拷回 `<DSH_HOME>/sessions/<项目目录>/` 即可恢复会话本体；
-必要时把 `storages/*.bak` 覆盖回 `~/.dsh/storages/` 下对应文件。
+**手动恢复**（插件不可用时）：把 `sessions/<session-id>` 拷回 `<DSH_HOME>/sessions/<项目目录>/`
+（项目目录由会话 cwd 决定，如 `D:\dsh` → `--D-dsh--`），必要时把
+`storages/session_projcache/<id>.json` 拷回 `<DSH_HOME>/storages/session_projcache/sessions/`，
+并处理 `workspace.json` 里的工作区归属。
 
 > 计数文件（`<DSH_HOME>/dsh-session-manager/stats.json`）只记录「删过多少个」，不参与恢复；
 > 想清零直接删掉它即可。

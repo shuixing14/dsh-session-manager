@@ -50,6 +50,12 @@
 		'restore.older': '另有 {n} 个较早备份',
 		'restore.copies': '{n} 个备份',
 		'restore.exists': '已存在',
+		'ws.filter': '按工作区筛选',
+		'ws.all': '全部工作区（{n}）',
+		'ws.none': '未分组',
+		'ws.unnamed': '未命名工作区',
+		'ws.option': '{title}（{n}）',
+		'ws.badge': '工作区 · {title}',
 		'restore.open': '⟲ 从备份恢复',
 		'restore.title': '从备份恢复',
 		'restore.hint': '选择 session-delete-backup 里的备份；恢复会写回会话日志、投影缓存与原来的工作区归属。已存在的会话不会被覆盖。',
@@ -151,6 +157,12 @@
 		'restore.older': '+{n} older backups',
 		'restore.copies': '{n} backups',
 		'restore.exists': 'already exists',
+		'ws.filter': 'Filter by workspace',
+		'ws.all': 'All workspaces ({n})',
+		'ws.none': 'Ungrouped',
+		'ws.unnamed': 'Untitled workspace',
+		'ws.option': '{title} ({n})',
+		'ws.badge': 'workspace · {title}',
 		'restore.open': '⟲ Restore from backup',
 		'restore.title': 'Restore from backup',
 		'restore.hint': 'Pick sessions from session-delete-backup; restoring writes back the log, projection cache and original workspace membership. Existing sessions are never overwritten.',
@@ -1146,6 +1158,9 @@
 				updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : null,
 				origin: typeof raw.origin === 'string' && raw.origin !== '' ? raw.origin : null,
 				inWorkspace: raw.inWorkspace === true,
+				workspaceId: typeof raw.workspaceId === 'string' && raw.workspaceId !== '' ? raw.workspaceId : null,
+				workspaceTitle: typeof raw.workspaceTitle === 'string' && raw.workspaceTitle !== '' ? raw.workspaceTitle : null,
+				workspacePath: typeof raw.workspacePath === 'string' && raw.workspacePath !== '' ? raw.workspacePath : null,
 				parentId: typeof raw.parentId === 'string' && raw.parentId !== '' ? raw.parentId : null,
 				children: Array.isArray(raw.children) ? raw.children.filter((child) => typeof child === 'string') : [],
 				archived: raw.archived === true,
@@ -1353,6 +1368,8 @@
 			const [restorePicked, setRestorePicked] = React.useState(() => new Set())
 			const [restoring, setRestoring] = React.useState(false)
 			const [restoreResults, setRestoreResults] = React.useState(null)
+			/** 工作区筛选：'all' | 'none'（未分组） | workspaceId */
+			const [workspaceFilter, setWorkspaceFilter] = React.useState('all')
 			/** 打开时要求预先勾选的会话（来自侧栏行「…」菜单）；列表回来后兑现。 */
 			const [preselect, setPreselect] = React.useState(null)
 			const searchRef = React.useRef(null)
@@ -1579,6 +1596,20 @@
 					return pruned.size === previous.size ? previous : pruned
 				})
 			}
+			/** 切换工作区筛选：把不再可见的已选会话从选择集里剪掉（避免误删看不见的会话）。 */
+			const changeWorkspaceFilter = (next) => {
+				setWorkspaceFilter(next)
+				setSelected((previous) => {
+					if (previous.size === 0) return previous
+					const keep = new Set(
+						rows
+							.filter((row) => (next === 'all' ? true : next === '' ? !row.workspaceId : row.workspaceId === next))
+							.map((row) => row.id),
+					)
+					const pruned = new Set([...previous].filter((id) => keep.has(id)))
+					return pruned.size === previous.size ? previous : pruned
+				})
+			}
 			const inSidebarIdsRef = React.useRef(new Set())
 
 			const inSidebar = React.useMemo(
@@ -1591,10 +1622,32 @@
 			)
 			inSidebarIdsRef.current = new Set(inSidebar.map((row) => row.id))
 			const scoped = showHidden ? rows : inSidebar
+			// 工作区选项（按当前作用域统计）：每个工作区一条 + 未分组若干。
+			const workspaceChoices = React.useMemo(() => {
+				const map = new Map()
+				for (const row of scoped) {
+					const value = row.workspaceId || ''
+					let choice = map.get(value)
+					if (!choice) {
+						choice = { value, title: row.workspaceTitle || '', path: row.workspacePath || '', count: 0 }
+						map.set(value, choice)
+					}
+					choice.count += 1
+					if (!choice.title && row.workspaceTitle) choice.title = row.workspaceTitle
+					if (!choice.path && row.workspacePath) choice.path = row.workspacePath
+				}
+				return [...map.values()]
+			}, [scoped])
+			const workspaceScoped =
+				workspaceFilter === 'all'
+					? scoped
+					: workspaceFilter === ''
+						? scoped.filter((row) => !row.workspaceId)
+						: scoped.filter((row) => row.workspaceId === workspaceFilter)
 			const filtered = React.useMemo(() => {
 				const needle = query.trim().toLowerCase()
-				if (needle === '') return scoped
-				return scoped.filter((row) => {
+				if (needle === '') return workspaceScoped
+				return workspaceScoped.filter((row) => {
 					const haystack = [
 						row.title,
 						normalizePath(row.cwd),
@@ -1607,7 +1660,7 @@
 						.toLowerCase()
 					return haystack.indexOf(needle) >= 0
 				})
-			}, [scoped, query])
+			}, [workspaceScoped, query])
 
 			const ordered = React.useMemo(() => orderByLineage(filtered), [filtered])
 			const visible = ordered.length > MAX_VISIBLE ? ordered.slice(0, MAX_VISIBLE) : ordered
@@ -1846,6 +1899,7 @@
 					}
 					const parentTip = parentLabel(row, byIdRows, t)
 					if (parentTip !== '') meta.push({ text: parentTip, className: 'dsm-meta-parent' })
+					if (row.workspaceTitle) meta.push({ text: t('ws.badge', { title: row.workspaceTitle }), className: 'dsm-meta-ws', title: row.workspacePath || row.cwd || row.workspaceTitle })
 					if (row.cwd) meta.push({ text: normalizePath(row.cwd) })
 					const size = formatBytes(row.bytes)
 					if (size !== '') meta.push({ text: size })
@@ -1981,12 +2035,14 @@
 							if (sid === '') continue
 							let entry = grouped.get(sid)
 							if (!entry) {
-								entry = { id: sid, title: '', cwd: '', copies: [] }
+								entry = { id: sid, title: '', cwd: '', workspaceTitle: '', workspacePath: '', copies: [] }
 								grouped.set(sid, entry)
 								ordered.push(entry)
 							}
 							if (!entry.title && session.title) entry.title = session.title
 							if (!entry.cwd && session.cwd) entry.cwd = session.cwd
+							if (!entry.workspaceTitle && session.workspaceTitle) entry.workspaceTitle = session.workspaceTitle
+							if (!entry.workspacePath && session.workspacePath) entry.workspacePath = session.workspacePath
 							entry.copies.push({
 								name: backupName,
 								time: backup.deletedAt || '',
@@ -2040,7 +2096,15 @@
 										entry.title || t('row.untitled'),
 									),
 									e('span', { className: 'dsm-backup-id', title: entry.id }, entry.id),
-									entry.cwd ? e('span', { className: 'dsm-backup-cwd', title: entry.cwd }, normalizePath(entry.cwd)) : null,
+									entry.workspaceTitle
+										? e(
+												'span',
+												{ className: 'dsm-backup-cwd dsm-backup-ws', title: entry.workspacePath || entry.cwd || '' },
+												entry.workspaceTitle + ' · ' + normalizePath(entry.cwd || entry.workspacePath || ''),
+											)
+										: entry.cwd
+											? e('span', { className: 'dsm-backup-cwd', title: entry.cwd }, normalizePath(entry.cwd))
+											: null,
 									exists
 										? e('span', { className: 'dsm-badge dsm-badge-archived' }, t('restore.exists'))
 										: pick.restorable === false
@@ -2151,6 +2215,31 @@
 							),
 							e('span', { className: 'dsm-all-text' }, t('action.all')),
 						),
+						workspaceChoices.length > 1
+							? e(
+									'select',
+									{
+										className: 'dsm-ws-select',
+										'aria-label': t('ws.filter'),
+										title: t('ws.filter'),
+										value: workspaceFilter,
+										onChange: (event) => changeWorkspaceFilter(event && event.target ? String(event.target.value) : 'all'),
+									},
+									e('option', { value: 'all' }, t('ws.all', { n: scoped.length })),
+									...workspaceChoices.map((choice) =>
+										e(
+											'option',
+											{ key: choice.value || 'none', value: choice.value },
+											choice.value === ''
+												? t('ws.option', { title: t('ws.none'), n: choice.count })
+												: t('ws.option', {
+														title: choice.title || normalizePath(choice.path).split('/').filter(Boolean).pop() || t('ws.unnamed'),
+														n: choice.count,
+												  }),
+										),
+									),
+								)
+							: null,
 						scopeToggleElement(e, t, outsideSidebar.length, showHidden, setShowHidden),
 						e(
 							'span',
@@ -2503,6 +2592,10 @@
 		'.dsm-row-title-empty{color:var(--dsw-alias-label-secondary,#6b7280);font-weight:400}',
 		'.dsm-row-id{flex:none;padding:0 5px;border-radius:5px;background:var(--dsw-alias-bg-layer-2,rgba(0,0,0,.05));color:var(--dsw-alias-label-secondary,#6b7280);font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}',
 		'.dsm-row-meta{display:flex;align-items:center;gap:8px;min-width:0;color:var(--dsw-alias-label-secondary,#6b7280);font-size:11.5px}',
+		'.dsm-ws-select{flex:none;max-width:190px;height:26px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.12));background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#1f2328);font-size:12px;padding:0 6px;cursor:pointer}',
+		'.dsm-ws-select:disabled{opacity:.55}',
+		'.dsm-meta-ws{color:var(--dsw-alias-label-primary,#1f2328);font-weight:600}',
+		'.dsm-backup-ws{color:var(--dsw-alias-label-primary,#1f2328);font-weight:600}',
 		'.dsm-meta-part{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 		'.dsm-meta-part:first-child{flex:none}',
 		'.dsm-badge{display:inline-flex;align-items:center;flex:none;height:17px;padding:0 6px;border-radius:999px;border:1px solid transparent;font-size:10.5px;line-height:1;white-space:nowrap;font-weight:500}',
