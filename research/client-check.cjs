@@ -1415,6 +1415,38 @@ async function main() {
     ok(allRows.length === 4, '(m) "all workspaces" restores the full list', 'rows=' + allRows.length)
   }
 
+  // (n) 工作区分组头：用菜单栏式的分组头把各个工作区的会话隔开
+  {
+    sandbox.fetch = (url, init) => httpInit(url, init)
+    plugin.apply(ctx)
+    const dialog = openDialogHandle()
+    await flush()
+    tree = dialog.rerender()
+
+    const heads = findAll(tree, (node) => node.type === 'li' && String(node.props.className || '') === 'dsm-group-head')
+    ok(heads.length === 3, '(n) one group header bar per workspace (dsh/alpha/beta)', 'headers=' + heads.length)
+    ok(heads.length === 3 && JSON.stringify(heads[0]).includes('dsh') && JSON.stringify(heads[0]).includes('"2"'), '(n) the first header names dsh and shows its count')
+    ok(heads.length === 3 && JSON.stringify(heads[1]).includes('alpha') && JSON.stringify(heads[2]).includes('beta'), '(n) the other workspace headers follow')
+
+    const listNode = findAll(tree, (node) => node.type === 'ul' && String(node.props.className || '').includes('dsm-list'))[0]
+    const kids = (listNode && listNode.children) || []
+    const kinds = kids
+      .map((node) => {
+        const cls = String((node && node.props && node.props.className) || '')
+        if (cls === 'dsm-group-head') return 'H'
+        if (cls.includes('dsm-row')) return 'R'
+        return 'x'
+      })
+      .join('')
+    ok(kinds === 'HRRHRHR', '(n) rows are grouped under their workspace header (H dsh, 2 rows, H alpha, 1 row, H beta, 1 row)', kinds)
+
+    const select = findAll(tree, (node) => node.type === 'select' && String(node.props.className || '').includes('dsm-ws-select'))[0]
+    select.props.onChange({ target: { value: 'ws-alpha' }, preventDefault() {}, stopPropagation() {} })
+    tree = dialog.rerender()
+    const headsFiltered = findAll(tree, (node) => node.type === 'li' && String(node.props.className || '') === 'dsm-group-head')
+    ok(headsFiltered.length === 1 && JSON.stringify(headsFiltered[0]).includes('alpha'), '(n) filtering to one workspace leaves just its header', 'headers=' + headsFiltered.length)
+  }
+
   console.log('')
   console.log('RESULT:', failures === 0 ? 'OK' : failures + ' failure(s)')
   process.exit(failures === 0 ? 0 : 1)

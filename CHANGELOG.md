@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1] — 2027-01-01
+
+### Changed — 用分组头隔开各个工作区的会话
+
+- 删除列表改为**按工作区分组**：每个工作区前有一条贴着列表顶部的分组头（`dsh  2  D:/dsh`），
+  标题 + 条数 + 路径，像菜单栏一样把不同工作区的会话隔开；未分组的会话归到最后的「未分组」组。
+- 分组头在滚动时吸顶（sticky），筛选 / 搜索后只显示有命中会话的分组，组内条数是当前可见条数。
+- 保留工具栏的工作区筛选下拉（选单个工作区后只剩它的分组头与行）。
+- 组内顺序仍沿用父子相邻（`orderByLineage`）的规则。
+
+### Tests
+
+- `client-check` 新增 `(n)` 组 4 项：三个分组头 / 标题与计数 / 分组顺序 `HRRHRHR` / 筛选后只剩一组。
+- `host-e2e 42/42` · `http-routes 47/47` · `titles 11/11` · 两个 restore probe 通过。
+
 ## [0.10.0] — 2027-01-01
 
 ### Added — 工作区区分
@@ -276,6 +291,7 @@ sessions, with backup-first safety and a searchable multi-select UI.
 - Backup directories are never pruned automatically.
 - The Remote namespace is optional and experimental; the HTTP channel is the verified path.
 
+[0.10.1]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.10.1
 [0.10.0]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.10.0
 [0.9.2]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.2
 [0.9.1]: https://github.com/shuixing14/dsh-session-manager/releases/tag/v0.9.1

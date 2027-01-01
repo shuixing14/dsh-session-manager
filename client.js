@@ -56,6 +56,7 @@
 		'ws.unnamed': '未命名工作区',
 		'ws.option': '{title}（{n}）',
 		'ws.badge': '工作区 · {title}',
+		'ws.count': '该工作区 {n} 条会话',
 		'restore.open': '⟲ 从备份恢复',
 		'restore.title': '从备份恢复',
 		'restore.hint': '选择 session-delete-backup 里的备份；恢复会写回会话日志、投影缓存与原来的工作区归属。已存在的会话不会被覆盖。',
@@ -163,6 +164,7 @@
 		'ws.unnamed': 'Untitled workspace',
 		'ws.option': '{title} ({n})',
 		'ws.badge': 'workspace · {title}',
+		'ws.count': '{n} sessions in this workspace',
 		'restore.open': '⟲ Restore from backup',
 		'restore.title': 'Restore from backup',
 		'restore.hint': 'Pick sessions from session-delete-backup; restoring writes back the log, projection cache and original workspace membership. Existing sessions are never overwritten.',
@@ -1664,6 +1666,31 @@
 
 			const ordered = React.useMemo(() => orderByLineage(filtered), [filtered])
 			const visible = ordered.length > MAX_VISIBLE ? ordered.slice(0, MAX_VISIBLE) : ordered
+			// 工作区分组：菜单栏式分组头把各个工作区的会话隔开（保持 orderByLineage 的顺序与筛选一致）。
+			const visibleGroups = React.useMemo(() => {
+				const map = new Map()
+				for (const row of visible) {
+					const key = row.workspaceId || ''
+					let group = map.get(key)
+					if (!group) {
+						group = { key, title: row.workspaceTitle || '', path: row.workspacePath || '', rows: [] }
+						map.set(key, group)
+					}
+					group.rows.push(row)
+				}
+				for (const choice of workspaceChoices) {
+					const group = map.get(choice.value)
+					if (!group) continue
+					if (!group.title && choice.title) group.title = choice.title
+					if (!group.path && choice.path) group.path = choice.path
+				}
+				const order = new Map(workspaceChoices.map((choice, index) => [choice.value, index]))
+				return [...map.values()].sort((a, b) => {
+					const ia = order.has(a.key) ? order.get(a.key) : 1e6
+					const ib = order.has(b.key) ? order.get(b.key) : 1e6
+					return ia - ib
+				})
+			}, [visible, workspaceChoices])
 			const selectableVisible = React.useMemo(
 				() => visible.map((row) => row.id).filter((id) => !protectedIds.has(id)),
 				[visible, protectedIds],
@@ -1852,7 +1879,21 @@
 				listItems.push(e('li', { key: 'st-none', className: 'dsm-state' }, t('state.noMatch')))
 			} else {
 				let rowSeq = 0
-				for (const row of visible) {
+				for (const group of visibleGroups) {
+					const groupTitle =
+						group.key === ''
+							? t('ws.none')
+							: group.title || normalizePath(group.path).split('/').filter(Boolean).pop() || t('ws.unnamed')
+					listItems.push(
+						e(
+							'li',
+							{ key: 'grp-' + (group.key || 'none'), className: 'dsm-group-head', role: 'presentation' },
+							e('span', { className: 'dsm-group-title' }, groupTitle),
+							e('span', { className: 'dsm-group-count', 'aria-label': t('ws.count', { n: group.rows.length }) }, String(group.rows.length)),
+							group.path ? e('span', { className: 'dsm-group-path', title: group.path }, normalizePath(group.path)) : null,
+						),
+					)
+					for (const row of group.rows) {
 					const blocked = protectedIds.has(row.id)
 					const checked = selected.has(row.id)
 					const badges = []
@@ -1965,6 +2006,7 @@
 							),
 						),
 					)
+					}
 				}
 				if (filtered.length > visible.length) {
 					listItems.push(e('li', { key: 'st-more', className: 'dsm-state dsm-state-inline' }, t('state.more', { n: filtered.length - visible.length })))
@@ -2562,6 +2604,12 @@
 		'.dsm-btn-restore-entry{margin-left:4px}',
 		'.dsm-list{flex:1 1 auto;min-height:140px;margin:0;padding:2px;border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.08));border-radius:10px;background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-base,#fff));overflow-y:auto;list-style:none;overscroll-behavior:contain;scrollbar-width:thin}',
 		'.dsm-row{border-radius:8px}',
+		'.dsm-group-head{display:flex;align-items:center;gap:6px;margin:4px 0 2px;padding:5px 8px;border-radius:6px;background:var(--dsw-alias-brand-bg-subtle,rgba(79,124,255,.08));border:1px solid var(--dsw-alias-border-l1,rgba(0,0,0,.07));position:sticky;top:0;z-index:2;font-size:11.5px;font-weight:700;color:var(--dsw-alias-label-primary,#1f2328)}',
+		'.dsm-group-head:first-child{margin-top:0}',
+		'.dsm-group-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+		'.dsm-group-count{font-weight:500;color:var(--dsw-alias-label-secondary,#6b7280);font-variant-numeric:tabular-nums}',
+		'.dsm-group-path{margin-left:auto;font-weight:400;font-size:11px;color:var(--dsw-alias-label-secondary,#6b7280);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+		'.dsm-row+.dsm-group-head{margin-top:8px}',
 		'.dsm-run-dot{flex:none;display:inline-block;width:6px;height:6px;margin-right:1px;border-radius:50%;background:var(--dsw-alias-state-success-primary,#16a34a);box-shadow:0 0 0 2px rgba(22,163,74,.16)}',
 		'@keyframes dsm-dot-pulse{0%,100%{box-shadow:0 0 0 2px rgba(22,163,74,.16)}50%{box-shadow:0 0 0 4px rgba(22,163,74,.06)}}',
 		'.dsm-run-dot{animation:dsm-dot-pulse 2s ease-in-out infinite}',
